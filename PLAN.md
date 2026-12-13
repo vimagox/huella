@@ -75,7 +75,7 @@ design note in `design/`.
 - How a variation is written: only variables and rows (now a `Table` beside the script), or also a table inside the
   script, one script that includes another (`run "login"`), and steps overridden by name?
 - A bug report as one file: the steps and a header in the text format, with the hidden values in a second section
-  or a second file?
+  or a second file? (The bar writes two for now: `bug.huella` and `bug.values.csv`.)
 
 - Should `expect` steps be added while recording (a menu on a target), or only by hand?
 - Should a recording keep timing (for paced replay that feels real), or only order?

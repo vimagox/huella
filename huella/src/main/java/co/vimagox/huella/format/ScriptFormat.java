@@ -136,6 +136,30 @@ public final class ScriptFormat {
         return read(b.toString());
     }
 
+    /** The script in a UTF-8 file. */
+    public static Script read(java.nio.file.Path file) throws IOException {
+        return read(new String(java.nio.file.Files.readAllBytes(file), java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    /**
+     * The script in a UTF-8 resource next to {@code owner}'s class, as {@link Class#getResource} finds it: a test's
+     * scripts beside the test ({@code read(SaveTest.class, "save.huella")}).
+     */
+    public static Script read(Class<?> owner, String name) throws IOException {
+        java.io.InputStream in = owner.getResourceAsStream(name);
+        if (in == null) {
+            throw new java.io.FileNotFoundException("no resource " + name + " next to " + owner.getName());
+        }
+        try (Reader reader = new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)) {
+            return read(reader);
+        }
+    }
+
+    /** Writes the script to a file, as UTF-8 text. */
+    public static void write(Script script, java.nio.file.Path file) throws IOException {
+        java.nio.file.Files.write(file, write(script).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
     /** One step, from one line (a comment too). */
     public static Step readStep(String line) {
         Script s = read(line);

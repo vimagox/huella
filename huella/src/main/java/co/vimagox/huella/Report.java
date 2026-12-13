@@ -75,6 +75,17 @@ public final class Report {
         return results;
     }
 
+    /**
+     * This report when every step passed; otherwise an {@link AssertionError} with the report as text, for a test:
+     * {@code Player.play(script, stage).assertPassed()}.
+     */
+    public Report assertPassed() {
+        if (!passed()) {
+            throw new AssertionError(toString());
+        }
+        return this;
+    }
+
     /** The step that failed, or null. */
     public Result failure() {
         for (Result r : results) {

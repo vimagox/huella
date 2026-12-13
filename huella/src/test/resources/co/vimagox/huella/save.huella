@@ -1,0 +1,8 @@
+huella 1
+about name "Save a name"
+var name = "Pears"
+
+set     #name                     to "${name}"
+toggle  checkbox "Fresh"          on
+press   button "Save" in "Form"
+expect  #status                   shows "Saved ${name}"

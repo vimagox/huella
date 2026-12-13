@@ -31,7 +31,7 @@ final class Windows {
         List<Window> all = all();
         if (all != null) {
             for (Window w : new ArrayList<>(all)) {
-                if (w != main && w.isShowing() && !(w instanceof PopupWindow)) {
+                if (w != main && w.isShowing() && !(w instanceof PopupWindow) && !ignored(w)) {
                     windows.add(w);
                 }
             }
@@ -42,6 +42,13 @@ final class Windows {
             }
         }
         return windows;
+    }
+
+    /** Whether a window's root says it is Huella's own or the app's tool's, not the app's. */
+    static boolean ignored(Window w) {
+        Object mark = w.getScene() == null || w.getScene().getRoot() == null ? null
+                : w.getScene().getRoot().getProperties().get(Recorder.IGNORED);
+        return Boolean.TRUE.equals(mark) || "true".equals(mark);
     }
 
     /** The title of a window, or null. */

@@ -75,6 +75,8 @@ public final class Player {
     public static final PseudoClass PENDING = PseudoClass.getPseudoClass("pending");
 
     private static final long POLL_MILLIS = 25;
+    /** How long the app gets to take a robot's input before the next step. */
+    private static final long ROBOT_SETTLE_MILLIS = 60;
 
     private Player() {
     }
@@ -83,6 +85,7 @@ public final class Player {
     public static final class Options {
         private long timeout = 5000;
         private long paced;
+        private boolean robot;
         private final Map<String, String> variables = new LinkedHashMap<>();
         private final List<Window> windows = new ArrayList<>();
 
@@ -98,6 +101,16 @@ public final class Player {
         /** Shows each target for this long, highlighted, before acting on it: for a demo or a bug report. */
         public Options paced(long millis) {
             this.paced = millis;
+            return this;
+        }
+
+        /**
+         * Acts with the real pointer and keys where it can ({@code press}, {@code toggle}, {@code set} on a text,
+         * {@code key}), for bugs in input handling that acting by meaning skips; a step's {@code by meaning} wins.
+         * JavaFX 11 and later; on 8 every step acts by meaning. A step's own {@code by robot} asks for it alone.
+         */
+        public Options byRobot() {
+            this.robot = true;
             return this;
         }
 
@@ -122,10 +135,16 @@ public final class Player {
             Options o = new Options();
             o.timeout = timeout;
             o.paced = paced;
+            o.robot = robot;
             o.variables.putAll(variables);
             o.windows.addAll(windows);
             return o;
         }
+    }
+
+    /** Whether steps can act by robot here: JavaFX 11 and later. */
+    public static boolean robotAvailable() {
+        return Robots.available();
     }
 
     public static Options options() {
@@ -203,6 +222,8 @@ public final class Player {
     /** What a step's attempt came to. */
     private static final class Outcome {
         static final Outcome DONE = new Outcome(false, null);
+        /** The step has acted and finishes itself, once the app has taken the input. */
+        static final Outcome SETTLING = new Outcome(false, null);
         /** The step has put off its next attempt itself. */
         static final Outcome LATER = new Outcome(false, null);
         final boolean fail;
@@ -249,6 +270,7 @@ public final class Player {
         boolean shown;
         Popup highlight;
         Window lastWindow;
+        Robots robots;
 
         Run(Script script, Window main, Options options) {
             this.script = script;
@@ -295,10 +317,9 @@ public final class Player {
                 o = Outcome.fail("the app failed: " + e);
             }
             if (o.done()) {
-                hideHighlight();
-                results.add(new Report.Result(index + 1, step, Report.Status.PASSED, elapsed()));
-                index++;
-                Platform.runLater(this::next);
+                passed();
+            } else if (o == Outcome.SETTLING) {
+                later(ROBOT_SETTLE_MILLIS, this::passed);
             } else if (o == Outcome.LATER) {
                 return;
             } else if (o.fail || System.nanoTime() > deadline) {
@@ -306,6 +327,13 @@ public final class Player {
             } else {
                 later(POLL_MILLIS, this::attempt);
             }
+        }
+
+        void passed() {
+            hideHighlight();
+            results.add(new Report.Result(index + 1, script.steps().get(index), Report.Status.PASSED, elapsed()));
+            index++;
+            Platform.runLater(this::next);
         }
 
         void fail(String reason) {
@@ -411,6 +439,9 @@ public final class Player {
                     if (s.target == null) {
                         Scene scene = focusedScene();
                         Node owner = scene.getFocusOwner();
+                        if (byRobot(s) && robotKey(s.value)) {
+                            return Outcome.SETTLING;
+                        }
                         key(owner != null ? owner : scene.getRoot(), s.value);
                         return Outcome.DONE;
                     }
@@ -446,8 +477,157 @@ public final class Player {
                 at.item.fire();
                 return Outcome.DONE;
             }
+            if (byRobot(s) && robotAct(s, at.node)) {
+                return Outcome.SETTLING;
+            }
             act(s, at.node);
             return Outcome.DONE;
+        }
+
+        // ------------------------------------------------------------ acting by robot
+
+        boolean byRobot(Resolved s) {
+            String by = s.options.get("by");
+            boolean wanted = by == null ? options.robot : "robot".equals(by);
+            if (!wanted) {
+                return false;
+            }
+            if (robots == null) {
+                robots = Robots.create();
+            }
+            return robots != null;
+        }
+
+        // The real pointer and keys, for the steps they can do; false: act by meaning.
+        boolean robotAct(Resolved s, Node node) {
+            switch (s.kind) {
+                case PRESS:
+                    if (!(node instanceof ButtonBase)) {
+                        return false;
+                    }
+                    robots.click(node);
+                    return true;
+                case TOGGLE: {
+                    Boolean now = checked(node);
+                    if (now == null || node instanceof RadioButton && !"on".equals(s.word)) {
+                        return false;
+                    }
+                    if (now != "on".equals(s.word)) {
+                        robots.click(node);
+                    }
+                    return true;
+                }
+                case SET: {
+                    if (!(node instanceof TextInputControl) || !visible(node)) {
+                        return false;
+                    }
+                    List<KeyCode[]> keys;
+                    try {
+                        keys = typing(s.value);
+                    } catch (IllegalArgumentException e) {
+                        if (s.options.get("by") == null) {
+                            return false;     // a robot for the whole script: this text by meaning
+                        }
+                        throw e;
+                    }
+                    robots.click(node);
+                    // the text there is replaced: selected as the field itself does, as a select-all key may type
+                    ((TextInputControl) node).selectAll();
+                    if (keys.isEmpty()) {
+                        robots.type(KeyCode.BACK_SPACE);
+                    }
+                    for (KeyCode[] k : keys) {
+                        if (k.length == 2) {
+                            robots.press(k[0]);
+                            robots.type(k[1]);
+                            robots.release(k[0]);
+                        } else {
+                            robots.type(k[0]);
+                        }
+                    }
+                    if ("enter".equals(s.options.get("commit"))) {
+                        robots.type(KeyCode.ENTER);
+                    }
+                    return true;
+                }
+                case KEY:
+                    if (node.isFocusTraversable()) {
+                        node.requestFocus();
+                    }
+                    return robotKey(s.value);
+                default:
+                    return false;
+            }
+        }
+
+        // The keys that type a text: letters, digits, space and . , - only, which every keyboard has in one place.
+        static List<KeyCode[]> typing(String text) {
+            List<KeyCode[]> keys = new ArrayList<>();
+            for (int i = 0; i < text.length(); i++) {
+                char c = text.charAt(i);
+                KeyCode code;
+                boolean shift = false;
+                if (c >= 'a' && c <= 'z' || c >= '0' && c <= '9') {
+                    code = KeyCode.getKeyCode(String.valueOf(Character.toUpperCase(c)));
+                } else if (c >= 'A' && c <= 'Z') {
+                    code = KeyCode.getKeyCode(String.valueOf(c));
+                    shift = true;
+                } else if (c == ' ') {
+                    code = KeyCode.SPACE;
+                } else if (c == '.') {
+                    code = KeyCode.PERIOD;
+                } else if (c == ',') {
+                    code = KeyCode.COMMA;
+                } else if (c == '-') {
+                    code = KeyCode.MINUS;
+                } else {
+                    code = null;
+                }
+                if (code == null) {
+                    throw new IllegalArgumentException("by robot types letters, digits, space and . , - only, not \""
+                            + c + "\"; write by meaning on this step");
+                }
+                keys.add(shift ? new KeyCode[]{KeyCode.SHIFT, code} : new KeyCode[]{code});
+            }
+            return keys;
+        }
+
+        // A shortcut with the real keys: its modifiers held while the key is typed.
+        boolean robotKey(String keys) {
+            KeyCombination k;
+            try {
+                k = KeyCombination.valueOf(keys);
+            } catch (RuntimeException e) {
+                throw new IllegalArgumentException("not a key: \"" + keys + "\"");
+            }
+            if (!(k instanceof KeyCodeCombination)) {
+                throw new IllegalArgumentException("not a key: \"" + keys + "\"");
+            }
+            // which key Shortcut is, as JavaFX itself matches it
+            boolean mac = new KeyCodeCombination(KeyCode.A, KeyCombination.SHORTCUT_DOWN).match(
+                    new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.A, false, false, false, true));
+            boolean shortcut = k.getShortcut() == KeyCombination.ModifierValue.DOWN;
+            List<KeyCode> held = new ArrayList<>();
+            if (k.getControl() == KeyCombination.ModifierValue.DOWN || shortcut && !mac) {
+                held.add(KeyCode.CONTROL);
+            }
+            if (k.getMeta() == KeyCombination.ModifierValue.DOWN || shortcut && mac) {
+                held.add(KeyCode.META);
+            }
+            if (k.getAlt() == KeyCombination.ModifierValue.DOWN) {
+                held.add(KeyCode.ALT);
+            }
+            if (k.getShift() == KeyCombination.ModifierValue.DOWN) {
+                held.add(KeyCode.SHIFT);
+            }
+            for (KeyCode m : held) {
+                robots.press(m);
+            }
+            robots.type(((KeyCodeCombination) k).getCode());
+            for (int i = held.size() - 1; i >= 0; i--) {
+                robots.release(held.get(i));
+            }
+            return true;
         }
 
         // ------------------------------------------------------------ finding

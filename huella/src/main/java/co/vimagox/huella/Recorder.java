@@ -79,6 +79,12 @@ public final class Recorder {
     /** The node property that marks a node, and all inside it, as never to be recorded. */
     public static final String SENSITIVE = "huella.sensitive";
 
+    /**
+     * The node property that, on a window's root, keeps the window out of recordings and replays: a tool's own window,
+     * such as the recording bar.
+     */
+    public static final String IGNORED = "huella.ignored";
+
     /** How long input counts as the cause of a change that follows it, in nanoseconds. */
     private static final long INPUT_WINDOW = 500_000_000L;
 
@@ -902,7 +908,7 @@ public final class Recorder {
     }
 
     private void opened(Window window) {
-        if (!(window instanceof Stage) || watches.containsKey(window)) {
+        if (!(window instanceof Stage) || watches.containsKey(window) || Windows.ignored(window)) {
             return;
         }
         Target t = windowTarget(window);
