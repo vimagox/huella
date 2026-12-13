@@ -90,6 +90,9 @@ public final class Recorder {
     private final Map<Target, String> secrets = new LinkedHashMap<>();
     private final Set<String> warnings = new LinkedHashSet<>();
     private final Map<Object, Boolean> installed = new IdentityHashMap<>();
+    /** The nodes an adapter records: nothing in them is recorded here. */
+    private final Map<Node, Boolean> adapted = new IdentityHashMap<>();
+    private final Adapter.Recording recording = new AdapterRecording();
     private final List<Runnable> uninstall = new ArrayList<>();
     private Window main;
     private Object windowsListener;
@@ -154,6 +157,7 @@ public final class Recorder {
         }
         uninstall.clear();
         installed.clear();
+        adapted.clear();
         unfollowNewWindows();
         main = null;
     }
@@ -268,7 +272,17 @@ public final class Recorder {
         }
         for (Node n = node; n != null; n = n.getParent()) {
             Object mark = n.getProperties().get(SENSITIVE);
-            if (Boolean.TRUE.equals(mark) || "true".equals(mark)) {
+            if (Boolean.TRUE.equals(mark) || "true".equals(mark) || Adapters.isSecret(n)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Whether an adapter records this node or one it is inside.
+    private boolean isAdapted(Node node) {
+        for (Node n = node; n != null; n = n.getParent()) {
+            if (adapted.containsKey(n)) {
                 return true;
             }
         }
@@ -299,6 +313,12 @@ public final class Recorder {
         if (control.isFocused()) {
             return true;
         }
+        Node focused = control.getScene() == null ? null : control.getScene().getFocusOwner();
+        for (Node n = focused; n != null; n = n.getParent()) {
+            if (n == control) {
+                return true;
+            }
+        }
         if (lastInput == null || System.nanoTime() - lastInputTime > INPUT_WINDOW) {
             return false;
         }
@@ -313,7 +333,7 @@ public final class Recorder {
     // ---------------------------------------------------------------- text
 
     private void startEditing(Node node) {
-        if (node instanceof TextInputControl && isFreeText(node)) {
+        if (node instanceof TextInputControl && isFreeText(node) && !isAdapted(node)) {
             editing = (TextInputControl) node;
             editingBaseline = editing.getText();
         } else {
@@ -360,6 +380,9 @@ public final class Recorder {
             return;
         }
         Node node = (Node) e.getTarget();
+        if (isAdapted(node)) {
+            return;
+        }
         if (node instanceof TextField && node == editing) {
             commitText(true);
         } else if (node instanceof CheckBox || node instanceof Toggle) {
@@ -517,12 +540,58 @@ public final class Recorder {
     // ---------------------------------------------------------------- controls that change without an action
 
     // Listeners on a control, put on the first time the person's input reaches it; taken off by stop().
+    // An adapter is asked first, from the top down: what it records, nothing inside is recorded here.
     private void install(Node input) {
+        List<Node> chain = new ArrayList<>();
         for (Node n = input; n != null; n = n.getParent()) {
-            if (n instanceof Control && !installed.containsKey(n)) {
-                installed.put(n, Boolean.TRUE);
+            chain.add(0, n);
+        }
+        boolean inAdapted = false;
+        for (Node n : chain) {
+            if (adapted.containsKey(n)) {
+                inAdapted = true;
+            }
+            if (installed.containsKey(n)) {
+                continue;
+            }
+            installed.put(n, Boolean.TRUE);
+            if (inAdapted) {
+                continue;
+            }
+            if (Adapters.record(n, recording)) {
+                adapted.put(n, Boolean.TRUE);
+                inAdapted = true;
+            } else if (n instanceof Control) {
                 installOn((Control) n);
             }
+        }
+    }
+
+    /** What the adapters record through: this recorder's naming, values and steps. */
+    private final class AdapterRecording implements Adapter.Recording {
+        @Override
+        public boolean byPerson(Node node) {
+            return Recorder.this.byPerson(node);
+        }
+
+        @Override
+        public Target target(Node node) {
+            return name(node);
+        }
+
+        @Override
+        public String value(Node node, Target target, String text, boolean freeText) {
+            return Recorder.this.value(node, target, text, freeText);
+        }
+
+        @Override
+        public void record(Step step, Node source) {
+            Recorder.this.record(step, source);
+        }
+
+        @Override
+        public void onStop(Runnable undo) {
+            uninstall.add(undo);
         }
     }
 

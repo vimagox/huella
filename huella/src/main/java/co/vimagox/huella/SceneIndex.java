@@ -123,6 +123,10 @@ final class SceneIndex {
      * none; for any other parent, a custom control included, the children it shows.
      */
     static List<Node> children(Node node) {
+        List<Node> adapted = Adapters.children(node);
+        if (adapted != null) {
+            return adapted;
+        }
         if (node instanceof TabPane) {
             List<Node> contents = new ArrayList<>();
             for (Tab tab : ((TabPane) node).getTabs()) {
@@ -170,7 +174,7 @@ final class SceneIndex {
 
     // A control, a node with an id, or a node a screen reader knows as something.
     private static boolean isTarget(Node node) {
-        if (node instanceof Control || node.getId() != null && !node.getId().isEmpty()) {
+        if (node instanceof Control || Adapters.role(node) != null || node.getId() != null && !node.getId().isEmpty()) {
             return true;
         }
         AccessibleRole role = node.getAccessibleRole();
@@ -179,6 +183,10 @@ final class SceneIndex {
 
     /** The role word of a node, as a target names it. */
     static String role(Node node) {
+        String adapted = Adapters.role(node);
+        if (adapted != null) {
+            return adapted;
+        }
         if (node instanceof Label) {
             return "label";
         }
@@ -206,6 +214,11 @@ final class SceneIndex {
     }
 
     private static String text(Node node) {
+        Adapter owner = Adapters.owner(node);
+        if (owner != null) {
+            String text = owner.text(node);
+            return text == null || text.isEmpty() ? null : text;
+        }
         if (node instanceof Labeled) {
             String text = stripMnemonic((Labeled) node);
             return text == null || text.isEmpty() ? null : text;

@@ -26,8 +26,9 @@ the app keeps running while a step waits.
 3. **Wait.** The target must be visible (its window is showing and it and every parent are visible), enabled, not
    `:pending` (`Player.PENDING`, on it or a parent), and not under a busy cursor (`Cursor.WAIT` on the scene). The
    wait lasts up to the timeout: 5 s by default, `Options.timeout`, or the step's own `within 2s`.
+   An adapter can say a node is busy too (`design/adapters.md`).
 4. **Act by meaning.** The target gets the focus, as it would from a person, so the app's focus listeners run, and then
-   it acts as the control itself would:
+   it acts as the control itself would. An adapter acts first, for the controls it knows:
 
 | Step | Does |
 |---|---|

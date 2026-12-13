@@ -381,11 +381,17 @@ public final class Player {
         Outcome attempt(Resolved s) {
             switch (s.kind) {
                 case OPEN: {
+                    if (!isWindow(s.target)) {
+                        break;
+                    }
                     Window w = window(s.target);
                     return w != null ? Outcome.DONE : Outcome.waitFor("no window titled \"" + s.target.text()
                             + "\" is open");
                 }
                 case CLOSE: {
+                    if (!isWindow(s.target)) {
+                        break;
+                    }
                     Window w = window(s.target);
                     if (w == null) {
                         return Outcome.DONE;
@@ -491,6 +497,12 @@ public final class Player {
                 at.whyNot = matches.size() + " nodes are named " + t + "; a title (in \"...\") or an id tells them apart";
             }
             return at;
+        }
+
+        // A window is named by its title: dialog "Delete", window "Settings", or the title alone.
+        static boolean isWindow(Target t) {
+            return t.ids().isEmpty() && t.index() == 0
+                    && (t.role() == null || "window".equals(t.role()) || "dialog".equals(t.role()));
         }
 
         Window window(Target t) {
@@ -617,7 +629,7 @@ public final class Player {
 
         static boolean pending(Node node) {
             for (Node n = node; n != null; n = n.getParent()) {
-                if (n.getPseudoClassStates().contains(PENDING)) {
+                if (n.getPseudoClassStates().contains(PENDING) || Adapters.isBusy(n)) {
                     return true;
                 }
             }
@@ -697,6 +709,10 @@ public final class Player {
         // What a node shows: its text, its value, its selection.
         @SuppressWarnings("unchecked")
         static String shown(Node node) {
+            String adapted = Adapters.shown(node);
+            if (adapted != null) {
+                return adapted;
+            }
             if (node instanceof TextInputControl) {
                 return ((TextInputControl) node).getText();
             }
@@ -749,6 +765,9 @@ public final class Player {
         void act(Resolved s, Node node) {
             if (node.isFocusTraversable()) {
                 node.requestFocus();
+            }
+            if (Adapters.act(s.step(), node)) {
+                return;
             }
             switch (s.kind) {
                 case PRESS:
@@ -805,6 +824,10 @@ public final class Player {
                 case KEY:
                     key(node, s.value);
                     return;
+                case OPEN:
+                case CLOSE:
+                    throw new IllegalArgumentException(s.target + " cannot be " + (s.kind == Step.Kind.OPEN
+                            ? "opened" : "closed") + ": it is a " + SceneIndex.role(node));
                 default:
                     throw new IllegalArgumentException("a " + s.kind.keyword() + " step does not act");
             }
@@ -1054,14 +1077,21 @@ public final class Player {
         final List<String> values;
         final String value;
         final Map<String, String> options;
+        private final Step source;
 
         private Resolved(Step s, Target target, List<String> values) {
+            this.source = s;
             this.kind = s.kind();
             this.target = target;
             this.word = s.word();
             this.values = values;
             this.value = values.isEmpty() ? null : values.get(0);
             this.options = s.options();
+        }
+
+        /** The step as an adapter acts it out: its values plain text. */
+        Step step() {
+            return Step.resolved(source, target, values);
         }
 
         static Resolved of(Step s, Target target, List<String> values) {

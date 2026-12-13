@@ -165,6 +165,12 @@ public final class Step {
                 : Double.toString(value);
     }
 
+    /** {@code step} with another target and other values, its variables replaced: what is played. */
+    static Step resolved(Step step, Target target, List<String> values) {
+        return new Step(step.kind, target, step.word, Collections.unmodifiableList(new ArrayList<>(values)),
+                step.options);
+    }
+
     /** This step with one more option ({@code within "5s"}, {@code by "robot"}); a name already there is replaced. */
     public Step with(String name, String value) {
         if (!name.matches("[a-z][a-z0-9-]*")) {
