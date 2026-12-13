@@ -1,0 +1,12 @@
+[versions]
+junit4 = "4.13.2"
+hamcrest = "2.2"
+testfx = "4.0.18"
+# Ladrillo, from its sources (includeBuild) until it is on Maven Central
+ladrillo = "0.1.0-SNAPSHOT"
+
+[libraries]
+junit4 = { module = "junit:junit", version.ref = "junit4" }
+hamcrest = { module = "org.hamcrest:hamcrest", version.ref = "hamcrest" }
+testfx-core = { module = "org.testfx:testfx-core", version.ref = "testfx" }
+ladrillo = { module = "co.vimagox:ladrillo", version.ref = "ladrillo" }

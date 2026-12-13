@@ -1,0 +1,46 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/huella-logo-reversed.svg">
+  <img src="brand/huella-logo.svg" alt="Huella" width="280">
+</picture>
+
+**Every interaction, step by step.**
+
+Huella records what a person does in a JavaFX app as steps anyone can read, and plays them back: to reproduce a bug from
+a report, to turn a session into a test, and to run one scenario over many cases with variables.
+
+```
+set     "Weight"            to "12.5"
+choose  "Food"              path "Fruit › Pears"
+press   "Save"
+wait    "Save"              enabled
+expect  "Total"             shows "12 kg"
+```
+
+It lives inside the app: a few lines turn it on, and an app that never turns it on pays nothing. It records the
+meaning of each action, not the pixels: steps survive a new layout, a new theme, another window size or another
+language. A password is never recorded, and Huella sends nothing anywhere: the app decides where a recording goes.
+
+*Huella* is Spanish for "footprint": a recording is the trail a person left, followed back step by step.
+
+## Beside other tools
+
+As their public documentation reads in December 2026:
+
+- **TestFX** drives a JavaFX app from test code, with a robot and node queries. It does not record. Huella records,
+  and its scripts run inside a TestFX or JUnit test; the two work together.
+- **Marathon** recorded Swing and JavaFX apps from outside, as JRuby scripts with CSV data, and has seen little work
+  since about 2021. Huella is a library inside the app, and its steps are plain text, not code.
+- **QF-Test** is a mature commercial tool that does much of what Huella aims at: recording, robust recognition of
+  components, data drivers, and since 2026 an MCP server for agents. It runs as a tool of its own that starts the app.
+  Huella is free, a small dependency inside the app with nothing else to install, so an end user can record a bug
+  where it happens; and a password is left out of a recording by default, not encrypted by hand. Huella does not try
+  to match QF-Test feature for feature.
+
+Nothing is built yet. [`PLAN.md`](PLAN.md) says what comes when; [`design/direction.md`](design/direction.md) says what
+Huella is and is not.
+
+Huella is the sibling of [Ladrillo](https://github.com/vimagox/ladrillo), a library of JavaFX components, and of
+[Abanico](https://github.com/vimagox/abanico), the workbench that shows and checks them. It works with any JavaFX app,
+Ladrillo or not.
+
+MIT licensed.
