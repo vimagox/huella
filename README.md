@@ -3,6 +3,7 @@
   <img src="brand/huella-logo.svg" alt="Huella" width="280">
 </picture>
 
+**The replay button for your JavaFX app.**<br>
 **Every interaction, step by step.**
 
 Huella records what a person does in a JavaFX app as steps anyone can read, and plays them back: to reproduce a bug from

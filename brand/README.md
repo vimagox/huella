@@ -5,9 +5,11 @@ The brand book also has mono versions, a mark PNG and PNG icons; copy them from 
 
 ## Tagline
 
+**The replay button for your JavaFX app.**<br>
 **Every interaction, step by step.**
 
-It echoes Abanico's "Every variant, side by side.": Abanico is where components are built and checked, Ladrillo is the
+It echoes Abanico's "The workbench for your JavaFX components. Every variant, side by side." and Ladrillo's "The building
+blocks for your JavaFX app.": Abanico is where components are built and checked, Ladrillo is the
 components, Huella is what a person did with them.
 
 ## The mark
