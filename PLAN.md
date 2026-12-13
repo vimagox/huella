@@ -77,6 +77,5 @@ design note in `design/`.
 - A bug report as one file: the steps and a header in the text format, with the hidden values in a second section
   or a second file?
 
-- The text format's keywords: English only, or the step kinds as symbols so a script reads the same in any language?
 - Should `expect` steps be added while recording (a menu on a target), or only by hand?
 - Should a recording keep timing (for paced replay that feels real), or only order?
