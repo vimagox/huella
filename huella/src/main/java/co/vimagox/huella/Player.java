@@ -56,7 +56,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.ExecutionException;
 
 /**
@@ -113,6 +117,15 @@ public final class Player {
             windows.add(Objects.requireNonNull(window));
             return this;
         }
+
+        Options copy() {
+            Options o = new Options();
+            o.timeout = timeout;
+            o.paced = paced;
+            o.variables.putAll(variables);
+            o.windows.addAll(windows);
+            return o;
+        }
     }
 
     public static Options options() {
@@ -136,6 +149,44 @@ public final class Player {
         } catch (ExecutionException e) {
             throw new IllegalStateException(e.getCause());
         }
+    }
+
+    /**
+     * Plays {@code script} once per row of {@code table}, the row's values over the options' and the script's. Before
+     * each row, {@code start} runs on the UI thread and gives the window to play in: a fresh one, or the same one put
+     * back as it was (it may close the one before). A variable that neither the table, the options nor the script
+     * gives is an error before anything runs. Not on the UI thread.
+     */
+    public static TableReport playEach(Script script, Table table, Callable<Window> start, Options options) {
+        Set<String> missing = new LinkedHashSet<>(script.variablesUsed());
+        missing.removeAll(script.variables().keySet());
+        missing.removeAll(options.variables.keySet());
+        missing.removeAll(table.columns());
+        if (!missing.isEmpty()) {
+            throw new IllegalArgumentException("the script uses " + missing
+                    + ", which neither the table, the options nor the script gives");
+        }
+        List<TableReport.Row> rows = new ArrayList<>();
+        int index = 0;
+        for (Map<String, String> row : table.rows()) {
+            index++;
+            Window window;
+            try {
+                FutureTask<Window> task = new FutureTask<>(start);
+                if (Platform.isFxApplicationThread()) {
+                    throw new IllegalStateException("playEach waits for the UI thread; call it from another");
+                }
+                Platform.runLater(task);
+                window = task.get();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("interrupted", e);
+            } catch (ExecutionException e) {
+                throw new IllegalStateException("starting row " + index + " failed: " + e.getCause(), e.getCause());
+            }
+            rows.add(new TableReport.Row(index, row, play(script, window, options.copy().variables(row))));
+        }
+        return new TableReport(rows);
     }
 
     /** Starts playing {@code script} in {@code window}, from any thread; the future completes with the report. */

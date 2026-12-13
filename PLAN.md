@@ -72,8 +72,8 @@ design note in `design/`.
 ## Open
 
 - Where a runner with a window lives: Huella's own small app, or a panel in Abanico.
-- How a variation is written: only variables and rows, or also one script that includes another (`run "login"`) and
-  steps overridden by name?
+- How a variation is written: only variables and rows (now a `Table` beside the script), or also a table inside the
+  script, one script that includes another (`run "login"`), and steps overridden by name?
 - A bug report as one file: the steps and a header in the text format, with the hidden values in a second section
   or a second file?
 
