@@ -18,7 +18,7 @@ recorder.stop();
 |---|---|---|
 | button, hyperlink, split menu button's main part | `press T` | it fires (`ActionEvent`) |
 | check box, toggle button, radio button | `toggle T on/off` | it fires |
-| text field, text area | `set T to "v"` | the edit is committed: Enter, or the focus leaves it, or any other step is recorded first; only if the text changed |
+| text field, text area | `set T to "v"` | the edit is committed: the focus leaves it, or any other step is recorded first, only if the text changed; or Enter, always, written `commit enter` so replay runs the field's action too |
 | combo box | `choose T "item"` | its value changes (its `ActionEvent`) |
 | choice box, tab pane, list (one item) | `choose T "item"` | the selection changes |
 | tree | `choose T path "a › b"` | the selection changes |

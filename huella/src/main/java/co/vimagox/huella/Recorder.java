@@ -332,18 +332,24 @@ public final class Recorder {
     }
 
     private void commitText() {
+        commitText(false);
+    }
+
+    // Enter commits even an unchanged text: the app's action ran, and replay must run it too.
+    private void commitText(boolean enter) {
         TextInputControl field = editing;
         if (field == null) {
             return;
         }
         String text = field.getText() == null ? "" : field.getText();
-        if (text.equals(editingBaseline == null ? "" : editingBaseline)) {
+        if (!enter && text.equals(editingBaseline == null ? "" : editingBaseline)) {
             return;
         }
         editingBaseline = text;
         Target t = name(field);
         if (t != null) {
-            record(Step.set(t, value(field, t, text, true)), field);
+            Step step = Step.set(t, value(field, t, text, true));
+            record(enter ? step.with("commit", "enter") : step, field);
         }
     }
 
@@ -355,7 +361,7 @@ public final class Recorder {
         }
         Node node = (Node) e.getTarget();
         if (node instanceof TextField && node == editing) {
-            commitText();
+            commitText(true);
         } else if (node instanceof CheckBox || node instanceof Toggle) {
             Target t = name(node);
             if (t != null) {
@@ -847,13 +853,10 @@ public final class Recorder {
         return Target.role(dialog ? "dialog" : "window", stage.getTitle().replace("${", "$${"));
     }
 
-    // Window.getWindows() is JavaFX 9 and later: found by reflection, and on 8 new windows must be attached.
-    @SuppressWarnings("unchecked")
+    // On JavaFX 8 there is no list of windows: new ones must be attached.
     private void followNewWindows() {
-        ObservableList<Window> windows;
-        try {
-            windows = (ObservableList<Window>) Window.class.getMethod("getWindows").invoke(null);
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        ObservableList<Window> windows = Windows.all();
+        if (windows == null) {
             return;
         }
         ListChangeListener<Window> listener = c -> {
@@ -880,11 +883,6 @@ public final class Recorder {
 
     /** Whether new windows are followed (JavaFX 9 and later). */
     public static boolean followsNewWindows() {
-        try {
-            Window.class.getMethod("getWindows");
-            return true;
-        } catch (NoSuchMethodException e) {
-            return false;
-        }
+        return Windows.all() != null;
     }
 }
