@@ -28,3 +28,5 @@ the layers, the names) and `PLAN.md` (what comes when) before writing code.
 ```
 
 `huella-ladrillo` takes Ladrillo from `../ladrillo` (an included build, which itself includes `../abanico`).
+
+`site/` is vimagox.co/huella, published by CI from `main` with the favicon and logos from `brand/`.

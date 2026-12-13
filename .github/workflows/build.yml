@@ -62,9 +62,55 @@ jobs:
         run: >
           ./gradlew build -Phuella.java=${{ matrix.java }} -Pladrillo.java=${{ matrix.java }}
           -Pabanico.java=${{ matrix.java }} -Porg.gradle.java.installations.auto-download=false --continue
+      - name: The site (vimagox.co/huella)
+        if: matrix.java == 21
+        run: |
+          mkdir -p build/site
+          cp -R site/. build/site/
+          cp brand/favicon.svg brand/huella-logo.svg brand/huella-logo-reversed.svg build/site/
+      - name: Keep the site
+        if: matrix.java == 21
+        uses: actions/upload-artifact@v5
+        with:
+          name: site
+          path: huella/build/site
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@v5
         with:
           name: test-reports-java-${{ matrix.java }}
           path: huella/**/build/reports/tests
+
+  # Publishes the site built by the Java 21 job to vimagox.co/huella: the site's files go into huella/ in the
+  # vimagox/vimagox.co repository, and Vercel deploys that repository's main. Only for pushes to this repository's main,
+  # after every Java version passed. VIMAGOX_CO_DEPLOY_KEY is this repository's own deploy key on vimagox.co (beside
+  # Abanico's and Ladrillo's), and can write only there.
+  publish:
+    name: Publish vimagox.co/huella
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'vimagox/huella'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish-site
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: site
+          path: site
+      - uses: actions/checkout@v5
+        with:
+          repository: vimagox/vimagox.co
+          ssh-key: ${{ secrets.VIMAGOX_CO_DEPLOY_KEY }}
+          path: vimagox.co
+      - name: Copy, commit and push (only when the site changed)
+        working-directory: vimagox.co
+        run: |
+          rsync -a --delete ../site/ huella/
+          git add -A huella
+          if git diff --cached --quiet; then echo "The site has not changed."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Huella's site, from vimagox/huella@${GITHUB_SHA::7}" -m "${{ github.server_url }}/${{ github.repository }}/commit/${GITHUB_SHA}"
+          for i in 1 2 3; do git push origin HEAD:main && exit 0; git pull --rebase origin main; done
+          exit 1
