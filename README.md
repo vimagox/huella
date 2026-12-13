@@ -37,7 +37,46 @@ As their public documentation reads in December 2026:
   where it happens; and a password is left out of a recording by default, not encrypted by hand. Huella does not try
   to match QF-Test feature for feature.
 
-Nothing is built yet. [`PLAN.md`](PLAN.md) says what comes when; [`design/direction.md`](design/direction.md) says what
+## Using it
+
+Huella is a library, `co.vimagox:huella`, for Java 8 and later, on JavaFX 8 and OpenJFX 17, 21 and 25. It is not on
+Maven Central yet: build it from this repository. Its only dependency is JavaFX.
+
+A recording bar, off until the app turns it on; a person records, plays back and saves a script, and the text they
+typed goes to a file of its own:
+
+```java
+RecordingBar.installShortcut(stage, KeyCombination.keyCombination("Shortcut+Shift+R"));
+```
+
+Or record from code:
+
+```java
+Recorder recorder = Recorder.create().attach(stage);
+// ... the person works ...
+recorder.stop();
+ScriptFormat.write(recorder.script(), Paths.get("save.huella"));
+```
+
+Play a script back in a test, from any thread but the UI thread; a failure says which step and why:
+
+```java
+Player.play(ScriptFormat.read(SaveTest.class, "save.huella"), stage).assertPassed();
+```
+
+Run it once per row of a table, with each row's values in the script's `${variables}`:
+
+```java
+Player.playEach(script, Table.csv(reader), () -> freshStage(), Player.options());
+```
+
+Steps act on what a control means by default; `Player.options().byRobot()`, or `by robot` on a step, clicks and
+types with the system's robot instead (JavaFX 11 and later). `JavaCode.junit4(script, "com.example", "SaveTest")`
+writes a script as a JUnit 4 test, and `huella-ladrillo` teaches Huella the components of
+[Ladrillo](https://github.com/vimagox/ladrillo); other libraries can do the same through the `Adapter` interface.
+
+[`design/format.md`](design/format.md) describes the steps; [`PLAN.md`](PLAN.md) says what came when and what may
+come later, such as a command line and an MCP server for agents; [`design/direction.md`](design/direction.md) says what
 Huella is and is not.
 
 Huella is the sibling of [Ladrillo](https://github.com/vimagox/ladrillo), a library of JavaFX components, and of
