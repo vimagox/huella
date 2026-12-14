@@ -26,7 +26,8 @@ Maven:
 </dependency>
 ```
 
-An app you cannot change can get Huella from [the Java agent](java-agent.md) instead.
+An app you cannot change can get Huella from [the Java agent](java-agent.md) instead. [Included or
+attached](included-or-attached.md) compares the two, for an installed app too.
 
 ## Put the recording bar behind a shortcut
 
@@ -128,6 +129,7 @@ failed at step 3: nothing is named button "Sve"; close: button "Save", ...
 
 ## Next
 
+- [Included or attached](included-or-attached.md): Huella in your app, in an installed app, in someone else's.
 - [Bug reports](bug-reports.md): record a bug, send it, replay it.
 - [Scripts in tests](tests.md): reports, tables, test code, replay by robot.
 - [The command line](command-line.md): run scripts against an app from outside, in CI or by hand.

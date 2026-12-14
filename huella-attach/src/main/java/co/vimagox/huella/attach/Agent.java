@@ -1,6 +1,7 @@
 package co.vimagox.huella.attach;
 
 import co.vimagox.huella.Recorder;
+import co.vimagox.huella.cli.Control;
 import co.vimagox.huella.cli.Session;
 import co.vimagox.huella.ui.RecordingBar;
 import javafx.application.Platform;
@@ -154,7 +155,7 @@ public final class Agent {
         if (control) {
             Thread t = new Thread(() -> {
                 try {
-                    server = Control.open(folder, log);
+                    server = Control.start(null, folder, log);
                 } catch (IOException e) {
                     log.println("huella-attach: no control: " + e.getMessage());
                 }

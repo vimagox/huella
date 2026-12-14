@@ -99,11 +99,12 @@ huella guide                                            # the format, as on this
 
 ## An app that is already running
 
-An app started with the [Java agent](java-agent.md) and its `control` option is reached with `--attach` in place of
-`--app`:
+An app with Huella's control open is reached with `--attach` in place of `--app`: one that includes Huella and calls
+`Control.start`, or one started with the [Java agent](java-agent.md) and its `control` option. [Included or
+attached](included-or-attached.md) shows both.
 
 ```sh
-huella attached                       # the apps that --attach can reach: process id and main class
+huella attached                       # the apps --attach can reach: process id and main class
 huella targets --attach
 huella run save.huella --attach 4821
 ```

@@ -28,7 +28,7 @@ import java.util.function.Supplier;
  * Huella inside a running app, answering requests: one JSON object in, one out. The requests are {@code windows},
  * {@code targets}, {@code play} (a script's text, {@code variables}, {@code robot}, {@code timeout}), {@code record}
  * ({@code hideText}), {@code stop} and {@code quit}; an answer with {@code error} says why one failed. {@link Host}
- * serves it on standard input and output, {@code huella-attach} on a local connection. Call it off the UI thread.
+ * serves it on standard input and output, {@link Control} on a local connection. Call it off the UI thread.
  */
 public final class Session {
 

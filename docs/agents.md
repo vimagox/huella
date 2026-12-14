@@ -22,8 +22,8 @@ its command line names. Add it to the agent's MCP configuration:
 ```
 
 The app options are those of [the command line](command-line.md): `--headless` to keep its windows off the screen,
-`--jvm-arg`, `--java`. For an app already running with the [Java agent](java-agent.md), `--attach` takes the place of
-`--app`.
+`--jvm-arg`, `--java`. For an app already running with Huella's control open, its own or the [Java
+agent](java-agent.md)'s, `--attach` takes the place of `--app` ([Included or attached](included-or-attached.md)).
 
 ## Tools
 

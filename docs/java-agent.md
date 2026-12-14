@@ -4,6 +4,9 @@
 before the app starts. The recording bar's shortcut then works in each of the app's windows, and with one option the
 command line can run scripts in the running app.
 
+For your own app, including Huella is simpler, and works in its installed build as it is: [Included or
+attached](included-or-attached.md) compares the two.
+
 ## Get it
 
 ```sh
@@ -37,6 +40,22 @@ java -javaagent:huella-attach-0.1.0.jar=shortcut=Ctrl+Alt+H,control -jar orders.
 
 A wrong option is named on standard error, and the agent does nothing.
 
+## An installed app
+
+An app installed from an installer usually has a launcher and a Java runtime of its own. Two things change:
+
+- **Its runtime needs `java.instrument`.** A runtime made by `jlink` often leaves it out; then the JVM stops with
+  "Could not find agent library instrument", and the agent cannot be used with that app.
+- **The option goes in `JAVA_TOOL_OPTIONS`**, which the JVM reads whatever starts it, with the app started from a
+  terminal:
+
+```sh
+JAVA_TOOL_OPTIONS="-javaagent:$HOME/huella-attach-0.1.0.jar=control" "/Applications/Orders.app/Contents/MacOS/Orders"
+```
+
+[Included or attached](included-or-attached.md#attached-an-app-you-cannot-change) has the commands for Windows and
+Linux, and what to do when the runtime has no `java.instrument`.
+
 ## Run scripts in the running app
 
 With `control`, the command line and the MCP server reach the app as it runs:
@@ -54,12 +73,13 @@ An attached app is not started fresh: each script plays in it as the one before 
 
 ## Who can reach it
 
-`control` opens a connection that only this machine and this user can use:
+`control`, like `Control.start` in an app that includes Huella, opens a connection that only this machine and this user
+can use:
 
 - It listens on the loopback address only, on a port the system picks.
 - It writes a file, `~/.huella/attach/PID.properties`, readable by the user alone, with the port and a random token.
   A client sends the token first; any other client is closed at once.
-- The file goes when the app ends.
-- Without `control`, nothing listens.
+- The file goes when the app ends, or the control is closed.
+- Without `control` (or `Control.start`), nothing listens.
 
 Huella sends nothing anywhere by itself. The connection answers what a local client of the same user asks.

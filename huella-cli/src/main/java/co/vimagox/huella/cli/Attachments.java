@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Properties;
 
 /**
- * How a running app with huella-attach's control is found: a file per app in a folder of the user's own
+ * How a running app with Huella's {@link Control} open is found: a file per app in a folder of the user's own
  * ({@code ~/.huella/attach} by default), readable by the user alone, with the app's process id, the local port it
  * listens on and the token a client sends first. The app removes its file when it ends.
  */
@@ -61,7 +61,7 @@ public final class Attachments {
         p.setProperty("token", token);
         p.setProperty("app", app == null ? "" : app);
         try (Writer w = Files.newBufferedWriter(partial, StandardCharsets.UTF_8)) {
-            p.store(w, "huella-attach: how to reach this app; for its user only");
+            p.store(w, "huella: how to reach this app; for its user only");
         }
         Files.move(partial, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
                 java.nio.file.StandardCopyOption.ATOMIC_MOVE);

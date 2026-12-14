@@ -1,6 +1,7 @@
 # The docs' pages, in order: a section's name, then its pages (files in docs/). The first heading of each is its title.
 Start
 getting-started.md
+included-or-attached.md
 bug-reports.md
 Write
 scripts.md

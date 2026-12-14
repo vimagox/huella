@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** An app already running with huella-attach's control, reached on this machine with its token. */
+/** An app already running with Huella's control open, reached on this machine with its token. */
 final class AttachedApp implements App {
 
     private final Socket socket;
@@ -56,13 +56,14 @@ final class AttachedApp implements App {
             for (Attachments.Entry e : entries) {
                 pids.append(pids.length() == 0 ? "" : ", ").append(e.pid).append(" (").append(e.app).append(')');
             }
-            throw new IOException("several apps are running with huella-attach: " + pids
+            throw new IOException("several apps have Huella's control open: " + pids
                     + "; --attach PID names one");
         }
-        throw new IOException((c.attach.isEmpty() ? "no app is running with huella-attach's control"
-                : "no app " + c.attach + " is running with huella-attach's control")
+        throw new IOException((c.attach.isEmpty() ? "no app has Huella's control open"
+                : "no app " + c.attach + " has Huella's control open")
                 + " (in " + folder + (reasons.isEmpty() ? "" : "; " + String.join("; ", reasons))
-                + "); start it with -javaagent:huella-attach.jar=control");
+                + "); an app that includes Huella opens it with Control.start, any other is started with"
+                + " -javaagent:huella-attach.jar=control");
     }
 
     @SuppressWarnings("unchecked")

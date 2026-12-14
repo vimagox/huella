@@ -1,7 +1,6 @@
-package co.vimagox.huella.attach;
+package co.vimagox.huella.cli;
 
-import co.vimagox.huella.cli.Attachments;
-import co.vimagox.huella.cli.Session;
+import javafx.stage.Window;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -9,7 +8,6 @@ import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.PrintStream;
 import java.io.Writer;
-import java.lang.management.ManagementFactory;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -20,28 +18,46 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 
 /**
- * The running app's door for {@code huella --attach}: a socket on the loopback address only, and a file for this user
- * alone that holds its port and a random token. A client sends the token first; one that does not is closed. Then
- * each line is a request of {@link Session}, answered by one line. The file is removed when the app ends.
+ * The running app's door for {@code huella --attach} and {@code huella mcp --attach}: a socket on the loopback address
+ * only, and a file for this user alone that holds its port and a random token. A client sends the token first; one
+ * that does not is closed. Then each line is a request of {@link Session}, answered by one line. The file is removed
+ * when the app ends or the control is closed.
+ *
+ * <p>An app that includes Huella opens it itself, when the person allows it: {@code Control.start(stage)}. The Java
+ * agent opens it with its {@code control} option. Nothing listens until one of them does.
  */
 public final class Control {
 
     private final ServerSocket server;
     private final String token;
     private final Path file;
-    private final Session session = new Session(Session::firstStage);
+    private final Session session;
     private final PrintStream log;
     private final Thread cleanup;
 
-    private Control(ServerSocket server, String token, Path file, PrintStream log) {
+    private Control(ServerSocket server, String token, Path file, Window main, PrintStream log) {
         this.server = server;
         this.token = token;
         this.file = file;
         this.log = log;
-        this.cleanup = new Thread(this::removeFile, "huella-attach cleanup");
+        this.session = new Session(() -> main != null && main.isShowing() ? main : Session.firstStage());
+        this.cleanup = new Thread(this::removeFile, "huella control cleanup");
     }
 
-    static Control open(Path folder, PrintStream log) throws IOException {
+    /**
+     * Opens the control for this app, with the file in {@code ~/.huella/attach}. {@code main} is the window scripts
+     * play in first; on JavaFX 8, which lists no windows, the only one a client sees. Messages go to standard error.
+     */
+    public static Control start(Window main) throws IOException {
+        return start(main, null, System.err);
+    }
+
+    /**
+     * Opens the control for this app. {@code main} may be null on JavaFX 9 and later: the first window of the app's
+     * own is used. {@code folder} null means {@code ~/.huella/attach}. Messages, as where to reach it, go to
+     * {@code log}. Any thread.
+     */
+    public static Control start(Window main, Path folder, PrintStream log) throws IOException {
         ServerSocket server = new ServerSocket(0, 4, InetAddress.getLoopbackAddress());
         byte[] random = new byte[24];
         new SecureRandom().nextBytes(random);
@@ -57,12 +73,12 @@ public final class Control {
             server.close();
             throw e;
         }
-        Control control = new Control(server, token.toString(), file, log);
+        Control control = new Control(server, token.toString(), file, main, log);
         Runtime.getRuntime().addShutdownHook(control.cleanup);
-        Thread accept = new Thread(control::accept, "huella-attach accept");
+        Thread accept = new Thread(control::accept, "huella control");
         accept.setDaemon(true);
         accept.start();
-        log.println("huella-attach: huella --attach " + pid() + " reaches this app (from this machine only)");
+        log.println("huella: huella --attach " + pid() + " reaches this app (from this machine only)");
         return control;
     }
 
@@ -102,7 +118,7 @@ public final class Control {
             } catch (IOException e) {
                 return;
             }
-            Thread t = new Thread(() -> serve(s), "huella-attach client");
+            Thread t = new Thread(() -> serve(s), "huella control client");
             t.setDaemon(true);
             t.start();
         }
@@ -141,15 +157,29 @@ public final class Control {
                 out.flush();
             }
         } catch (Exception e) {
-            log.println("huella-attach: a connection ended: " + e.getMessage());
+            log.println("huella: a connection ended: " + e.getMessage());
         }
     }
 
-    // The process id, from the JVM's name ("pid@host") on Java 8; ProcessHandle is 9 and later.
-    private static String pid() {
-        String name = ManagementFactory.getRuntimeMXBean().getName();
-        int at = name.indexOf('@');
-        return at > 0 ? name.substring(0, at) : name;
+    // The process id: ProcessHandle on 9 and later, in java.base, so a runtime trimmed by jlink needs no more;
+    // on 8, the JVM's name ("pid@host"). Both by reflection, as the bytecode is Java 8's.
+    static String pid() {
+        try {
+            Class<?> handle = Class.forName("java.lang.ProcessHandle");
+            Object current = handle.getMethod("current").invoke(null);
+            return String.valueOf(handle.getMethod("pid").invoke(current));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError onJava8) {
+            try {
+                Object bean = Class.forName("java.lang.management.ManagementFactory")
+                        .getMethod("getRuntimeMXBean").invoke(null);
+                String name = (String) Class.forName("java.lang.management.RuntimeMXBean")
+                        .getMethod("getName").invoke(bean);
+                int at = name.indexOf('@');
+                return at > 0 ? name.substring(0, at) : name;
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                throw new IllegalStateException("this JVM does not say its process id", e);
+            }
+        }
     }
 
     private static String appName() {

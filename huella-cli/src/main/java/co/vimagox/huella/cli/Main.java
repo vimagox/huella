@@ -45,7 +45,7 @@ public final class Main {
             "  --headless           with Monocle, which must be on its classpath: no window on the screen",
             "  --start-timeout 30s  how long to wait for its first window",
             "  -- ARGS...           its own arguments",
-            "or, for an app already running with -javaagent:huella-attach.jar=control:",
+            "or, for an app already running with Huella's control open (Control.start, or the agent's control):",
             "  --attach [PID]       that app, by its process id when several run; runs do not start it fresh",
             "",
             "run starts the app fresh for each script and each row of the table, and plays the script in it.",
@@ -276,7 +276,7 @@ public final class Main {
             out.println(e.pid + "  " + e.app);
         }
         if (entries.isEmpty()) {
-            out.println("no app is running with huella-attach's control");
+            out.println("no app has Huella's control open");
         }
         return 0;
     }

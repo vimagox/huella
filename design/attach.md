@@ -36,6 +36,10 @@ and does nothing. An app on 8 includes Huella and calls `RecordingBar.installSho
 
 ## The control
 
+The control is `co.vimagox.huella.cli.Control`, in `huella-cli`, so an app that includes Huella opens it too, with
+`Control.start(stage)`, behind a setting of its own; the agent opens it with `control`. In an app, the stage given is
+where scripts play first, and on JavaFX 8 (no list of windows) the only window a client sees.
+
 With `control`, the agent opens a server socket on the loopback address, on a port the system picks. It writes a file
 for this user alone, `~/.huella/attach/PID.properties` (POSIX permissions `rw-------`, in a folder `rwx------`), with
 the process id, the port, the app's main class and a token of 24 random bytes. The file is written under another name
@@ -67,4 +71,19 @@ MCP server refuses `start_app` and `run_script` with `fresh`, and its `stop_app`
 
 - Loading the agent into a JVM already running without it (the JDK's attach API, `agentmain`). `Agent` has an
   `agentmain`; what is missing is a command that loads the jar into a process by its id.
-- The control on JavaFX 8.
+- The agent's control on JavaFX 8 (an app on 8 that includes Huella opens it with its main stage).
+
+## In an installed app
+
+An app made by `jpackage` has a launcher and a runtime of its own, linked by `jlink` with only the modules it names.
+
+- The agent needs `java.instrument` in that runtime; without it the JVM stops before `main` ("Could not find agent
+  library instrument"). Nothing from outside can add it. An app that includes Huella needs no module but JavaFX's.
+- The control needs nothing more: the process id comes from `ProcessHandle` (in `java.base`), by reflection, with the
+  JVM's name from `java.management` only on Java 8.
+- The launcher takes no `-javaagent`, but the JVM reads `JAVA_TOOL_OPTIONS` whatever starts it. Tried on macOS with a
+  `jpackage` app image of a runtime with `javafx.controls` and `java.instrument` only: the agent loaded, and
+  `huella attached`, `targets` and `run --attach` reached the app.
+- `java.instrument` lets code in as the user who starts the app, not anyone else; but in a signed macOS app, that code
+  shares what the person granted the app. A runtime adds it only for builds meant for the agent, with
+  `-XX:-EnableDynamicAgentLoading` (21 and later) so nothing loads into the app once it runs.

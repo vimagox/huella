@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
-/** The app scripts run in: one started fresh in a JVM of its own, or one already running with huella-attach. */
+/** The app scripts run in: one started fresh in a JVM of its own, or one already running with Huella's control open. */
 interface App extends AutoCloseable {
 
     /** Starts the app, or connects to the running one when the config says {@code --attach}. */
