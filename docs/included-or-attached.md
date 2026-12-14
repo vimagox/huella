@@ -21,8 +21,8 @@ shortcut, a Help menu item, a setting.
 
 ```kotlin
 dependencies {
-    implementation("co.vimagox:huella:0.1.0")          // recording, replay and the recording bar
-    implementation("co.vimagox:huella-control:0.1.0")  // only for the control below
+    implementation("co.vimagox.huella:huella:0.1.0")          // recording, replay, the recording bar
+    implementation("co.vimagox.huella:huella-control:0.1.0")  // only for the control below
 }
 ```
 

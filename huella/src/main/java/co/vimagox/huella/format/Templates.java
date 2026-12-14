@@ -8,8 +8,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Text with variables: {@code ${name}} is a variable, {@code $${} a literal {@code ${}. Used by steps' values,
- * targets' texts and options.
+ * Text with variables: <code>${name}</code> is a variable, <code>$${</code> a literal <code>${</code>. Used by
+ * steps' values, targets' texts and options.
  */
 public final class Templates {
 

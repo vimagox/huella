@@ -10,8 +10,9 @@ pick. An adapter tells Huella what such a control is, how a person's action on i
 
 ```kotlin
 dependencies {
-    implementation("co.vimagox:huella:0.1.0")
-    implementation("co.vimagox:huella-ladrillo:0.1.0")
+    implementation("co.vimagox.ladrillo:ladrillo:0.1.0")
+    implementation("co.vimagox.huella:huella:0.1.0")
+    implementation("co.vimagox.huella:huella-ladrillo:0.1.0")
 }
 ```
 

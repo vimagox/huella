@@ -39,8 +39,8 @@ As their public documentation reads in December 2026:
 
 ## Using it
 
-Huella is a library, `co.vimagox:huella`, for Java 8 and later, on JavaFX 8 and OpenJFX 17, 21 and 25. It is not on
-Maven Central yet: build it from this repository. Its only dependency is JavaFX.
+Huella is a library, `co.vimagox.huella:huella`, for Java 8 and later, on JavaFX 8 and OpenJFX 17, 21 and 25. It is
+not on Maven Central yet: build it from this repository. Its only dependency is JavaFX.
 
 A recording bar, off until the app turns it on; a person records, plays back and saves a script, and the text they
 typed goes to a file of its own:

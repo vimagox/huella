@@ -8,7 +8,7 @@ the app in a JVM of its own, plays each script in it, and says what passed as te
 One jar with Huella inside, from Maven Central:
 
 ```sh
-curl -LO https://repo1.maven.org/maven2/co/vimagox/huella-cli/0.1.0/huella-cli-0.1.0-all.jar
+curl -LO https://repo1.maven.org/maven2/co/vimagox/huella/huella-cli/0.1.0/huella-cli-0.1.0-all.jar
 alias huella='java -jar huella-cli-0.1.0-all.jar'
 huella help
 ```
@@ -55,9 +55,9 @@ Each script, and each row of `--table`, runs in a fresh app, so no run begins wh
 ```
 PASS  scripts/login.huella
 FAIL  scripts/save.huella row 2 {name=Bea}
-      ok     1  set     #name               to "Bea"
-      FAIL   2  press   button "Sve"
-      failed at step 2: nothing is named button "Sve"; close: button "Save", ...
+      ok     1  set #name to "Bea"
+      FAIL   2  press button "Sve"
+      failed at step 2: nothing is named button "Sve"; close: button "Save"
       picture: build/huella/save-2.png
 1 of 2 runs passed
 ```

@@ -12,7 +12,7 @@ Gradle:
 
 ```kotlin
 dependencies {
-    implementation("co.vimagox:huella:0.1.0")
+    implementation("co.vimagox.huella:huella:0.1.0")
 }
 ```
 
@@ -20,7 +20,7 @@ Maven:
 
 ```xml
 <dependency>
-    <groupId>co.vimagox</groupId>
+    <groupId>co.vimagox.huella</groupId>
     <artifactId>huella</artifactId>
     <version>0.1.0</version>
 </dependency>
@@ -120,11 +120,11 @@ public class SaveTest extends ApplicationTest {
 `assertPassed()` throws an `AssertionError` that says which step and why:
 
 ```
-ok     1  set     #name               to "Ana"
-ok     2  toggle  checkbox "Fresh"    on
-FAIL   3  press   button "Sve"
---     4  expect  #status             shows "Saved Ana"
-failed at step 3: nothing is named button "Sve"; close: button "Save", ...
+ok     1  set #name to "Ana"
+ok     2  toggle checkbox "Fresh" on
+FAIL   3  press button "Sve"
+--     4  expect #status shows "Saved Ana"
+failed at step 3: nothing is named button "Sve"; close: button "Save"
 ```
 
 ## Next

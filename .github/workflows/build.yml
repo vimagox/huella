@@ -32,19 +32,10 @@ jobs:
       run:
         working-directory: huella
     steps:
-      # Huella, with Ladrillo and Abanico beside it: the build includes ../ladrillo (for huella-ladrillo), which
-      # includes ../abanico, until both are on Maven Central.
+      # Huella alone: Ladrillo, for huella-ladrillo, comes from Maven Central.
       - uses: actions/checkout@v5
         with:
           path: huella
-      - uses: actions/checkout@v5
-        with:
-          repository: vimagox/ladrillo
-          path: ladrillo
-      - uses: actions/checkout@v5
-        with:
-          repository: vimagox/abanico
-          path: abanico
       # The JDK the build compiles and tests with (a Gradle toolchain, found by its JAVA_HOME_<n>_X64)...
       - uses: actions/setup-java@v5
         with:
@@ -57,16 +48,14 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
-      # The included builds take their own Java settings (8 by default), and only one JDK is here.
       - name: Build and test
         run: >
-          ./gradlew build -Phuella.java=${{ matrix.java }} -Pladrillo.java=${{ matrix.java }}
-          -Pabanico.java=${{ matrix.java }} -Porg.gradle.java.installations.auto-download=false --continue
+          ./gradlew build -Phuella.java=${{ matrix.java }} -Porg.gradle.java.installations.auto-download=false
+          --continue
       - name: The site (vimagox.co/huella)
         if: matrix.java == 21
         run: >
-          ./gradlew :huella-site:site -Phuella.java=21 -Pladrillo.java=21 -Pabanico.java=21
-          -Porg.gradle.java.installations.auto-download=false
+          ./gradlew :huella-site:site -Phuella.java=21 -Porg.gradle.java.installations.auto-download=false
       - name: Keep the site
         if: matrix.java == 21
         uses: actions/upload-artifact@v5

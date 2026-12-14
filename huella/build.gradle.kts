@@ -1,6 +1,6 @@
 // The core: what apps depend on. Java 8 bytecode, no dependency but JavaFX (which the app brings).
 plugins {
-    id("huella-java-library")
+    id("huella-published")
 }
 
 description = "Huella: records and replays what a person does in a JavaFX app, as readable steps."

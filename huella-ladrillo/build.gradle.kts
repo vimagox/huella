@@ -1,6 +1,6 @@
 // What Huella knows of Ladrillo's components. Ladrillo is compileOnly: the app brings it.
 plugins {
-    id("huella-java-library")
+    id("huella-published")
 }
 
 description = "Huella for Ladrillo: steps for Ladrillo's composite components."

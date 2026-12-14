@@ -10,7 +10,7 @@ attached](included-or-attached.md) compares the two.
 ## Get it
 
 ```sh
-curl -LO https://repo1.maven.org/maven2/co/vimagox/huella-attach/0.1.0/huella-attach-0.1.0.jar
+curl -LO https://repo1.maven.org/maven2/co/vimagox/huella/huella-attach/0.1.0/huella-attach-0.1.0.jar
 ```
 
 The jar holds Huella and its command line: the app needs nothing else. JavaFX 9 and later. JavaFX 8 has no list of its

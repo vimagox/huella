@@ -1,15 +1,18 @@
 // A -javaagent that puts Huella in an app that does not include it: the recording bar's shortcut on its windows,
 // and with the control option, scripts from huella --attach. Its jar holds Huella's core, control and command line.
 plugins {
-    id("huella-java-library")
+    id("huella-published")
 }
 
-description = "Huella's agent: the recording bar and huella --attach in any JavaFX app, with no change to its code."
+description = "Huella's agent: the recording bar and huella --attach in a JavaFX app that does not include Huella, " +
+    "with no change to its code."
 
+// compileOnly: the jar holds them, so its POM names no dependency and a build that adds it gets no second copy
 dependencies {
-    implementation(project(":huella"))
-    implementation(project(":huella-control"))
-    implementation(project(":huella-cli"))
+    for (p in listOf(":huella", ":huella-control", ":huella-cli")) {
+        compileOnly(project(p))
+        testImplementation(project(p))
+    }
 }
 
 fun outputOf(path: String) = project(path).extensions.getByType<SourceSetContainer>()["main"].output

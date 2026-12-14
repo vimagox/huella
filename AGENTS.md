@@ -23,13 +23,16 @@ the layers, the names) and `PLAN.md` (what comes when) before writing code.
 
 ```sh
 ./gradlew build                     # Java 8 (a JDK 8 that bundles JavaFX), tests headless (Monocle)
-./gradlew build -Phuella.java=17    # or 21, 25: OpenJFX from Maven Central; add -Pladrillo.java and -Pabanico.java
+./gradlew build -Phuella.java=17    # or 21, 25: OpenJFX from Maven Central
 ./gradlew :huella:demo              # the demo app the tests drive, in a window
 ./gradlew :huella-cli:allJar        # the command line and MCP server, with the core, in one jar
 ./gradlew :huella-attach:jar        # the -javaagent, with the core, the control and the command line inside
+./gradlew publishLocal -Pversion=0.1.0      # a release candidate in Maven local, unsigned (RELEASING.md)
+./gradlew stageForCentral -Pversion=0.1.0   # the bundle for Maven Central, checked, in build/central; uploads nothing
 ```
 
-`huella-ladrillo` takes Ladrillo from `../ladrillo` (an included build, which itself includes `../abanico`).
+`huella-ladrillo` takes Ladrillo (`gradle/libs.versions.toml`) from Maven Central; a candidate in Maven local, with
+`--init-script ../ladrillo/gradle/try-local.init.gradle.kts`.
 
 `site/` (the landing page, the template, the order of the docs) and `docs/` are vimagox.co/huella, built by
 `./gradlew :huella-site:site` and published by CI from `main`. `docs/scripts.md` is also the guide the core ships
