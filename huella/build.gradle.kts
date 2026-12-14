@@ -13,3 +13,11 @@ tasks.register<JavaExec>("demo") {
     mainClass.set("co.vimagox.huella.demo.DemoApp")
     javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
 }
+
+// The guide to the format is docs/scripts.md, the same text on the site, from huella guide and from the MCP server.
+tasks.processResources {
+    from(rootProject.file("docs/scripts.md")) {
+        into("co/vimagox/huella/format")
+        rename { "guide.md" }
+    }
+}

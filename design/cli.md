@@ -57,10 +57,10 @@ wrong.
 
 ## The guide
 
-`ScriptFormat.guide()` returns `guide.md`, a resource in Huella's core: the format, the targets, the steps and their
-options, values, how a step runs and fails, and how to write a good script. People and agents read the same text:
-`huella guide`, the MCP tool `guide` and the resource `huella://guide`. `design/format.md` stays the design note;
-the guide is what a writer of scripts needs.
+`ScriptFormat.guide()` returns `guide.md`, a resource in Huella's core, packed from `docs/scripts.md`: the format,
+the targets, the steps and their options, values, how a step runs and fails, and how to write a good script. People
+and agents read the same text: `huella guide`, the MCP tool `guide`, the resource `huella://guide` and the site.
+`design/format.md` stays the design note; the guide is what a writer of scripts needs.
 
 ## Targets with their roles and values
 

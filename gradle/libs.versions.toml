@@ -2,6 +2,7 @@
 junit4 = "4.13.2"
 hamcrest = "2.2"
 testfx = "4.0.18"
+commonmark = "0.21.0"
 # Ladrillo, from its sources (includeBuild) until it is on Maven Central
 ladrillo = "0.1.0-SNAPSHOT"
 
@@ -10,3 +11,6 @@ junit4 = { module = "junit:junit", version.ref = "junit4" }
 hamcrest = { module = "org.hamcrest:hamcrest", version.ref = "hamcrest" }
 testfx-core = { module = "org.testfx:testfx-core", version.ref = "testfx" }
 ladrillo = { module = "co.vimagox:ladrillo", version.ref = "ladrillo" }
+commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
+commonmark-tables = { module = "org.commonmark:commonmark-ext-gfm-tables", version.ref = "commonmark" }
+commonmark-anchors = { module = "org.commonmark:commonmark-ext-heading-anchor", version.ref = "commonmark" }

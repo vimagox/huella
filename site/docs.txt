@@ -1,0 +1,14 @@
+# The docs' pages, in order: a section's name, then its pages (files in docs/). The first heading of each is its title.
+Start
+getting-started.md
+bug-reports.md
+Write
+scripts.md
+targets.md
+variables.md
+tests.md
+Tools
+command-line.md
+agents.md
+java-agent.md
+libraries.md

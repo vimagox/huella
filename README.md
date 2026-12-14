@@ -88,9 +88,9 @@ types with the system's robot instead (JavaFX 11 and later). `JavaCode.junit4(sc
 writes a script as a JUnit 4 test, and `huella-ladrillo` teaches Huella the components of
 [Ladrillo](https://github.com/vimagox/ladrillo); other libraries can do the same through the `Adapter` interface.
 
-The guide to writing scripts is [`guide.md`](huella/src/main/resources/co/vimagox/huella/format/guide.md) (also
-`huella guide`); [`PLAN.md`](PLAN.md) says what came when and what may come later;
-[`design/direction.md`](design/direction.md) says what Huella is and is not.
+The docs are in [docs/](docs), and on [the site](https://vimagox.co/huella/docs/getting-started.html); the guide to
+writing scripts is [`docs/scripts.md`](docs/scripts.md) (also `huella guide`). [`PLAN.md`](PLAN.md) says what came
+when and what may come later; [`design/direction.md`](design/direction.md) says what Huella is and is not.
 
 Huella is the sibling of [Ladrillo](https://github.com/vimagox/ladrillo), a library of JavaFX components, and of
 [Abanico](https://github.com/vimagox/abanico), the workbench that shows and checks them. It works with any JavaFX app,

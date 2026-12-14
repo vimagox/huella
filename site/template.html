@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="{{url}}">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{url}}">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1E1530">
+<link rel="icon" href="{{root}}assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="{{root}}assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{root}}assets/fonts/sora-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{root}}assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="logo" href="{{root}}"{{home-current}}>
+      <img class="mark" src="{{root}}assets/huella-mark.svg" alt="" width="15" height="30">
+      <picture>
+        <source srcset="{{root}}assets/huella-wordmark-reversed.svg" media="(prefers-color-scheme: dark)">
+        <img src="{{root}}assets/huella-wordmark.svg" alt="Huella" width="110" height="30">
+      </picture>
+    </a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="{{root}}docs/getting-started.html"{{docs-current}}>Docs</a>
+      <a href="https://github.com/vimagox/huella">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+{{content}}
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="logo">
+      <img class="mark" src="{{root}}assets/huella-mark.svg" alt="" width="14" height="28">
+      <img src="{{root}}assets/huella-wordmark-reversed.svg" alt="Huella" width="102" height="28">
+    </div>
+    <p>Records and replays what a person does in a JavaFX app, as readable steps. Open source,
+      <a href="https://github.com/vimagox/huella/blob/main/LICENSE">MIT</a>.</p>
+    <p class="links"><a href="{{root}}docs/getting-started.html">Docs</a> <a href="https://github.com/vimagox/huella">GitHub</a>
+      <a href="https://vimagox.co/abanico/">Abanico</a> <a href="https://vimagox.co/ladrillo/">Ladrillo</a> <a href="https://vimagox.co/">vimagox</a></p>
+  </div>
+</footer>
+</body>
+</html>

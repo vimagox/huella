@@ -1,47 +1,148 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Huella · The replay button for JavaFX apps</title>
-<meta name="description" content="Huella records what a person does in a JavaFX app as steps anyone can read, and plays them back: to reproduce a bug, turn a session into a test, or run one scenario over many cases.">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#1E1530">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono&family=Sora:wght@600;700&display=swap" rel="stylesheet">
-<style>
-  :root { --ground: #F8F4F4; --surface: #FFFFFF; --ink: #1E1530; --muted: #5A5068; --border: #E6DFE6; --link: #9B2C8F; }
-  @media (prefers-color-scheme: dark) {
-    :root { --ground: #1E1530; --surface: #2A2140; --ink: #F8F4F4; --muted: #B9AFC6; --border: #3E3356; --link: #FF8A3D; }
-    .logo-light { display: none; }
-  }
-  @media (prefers-color-scheme: light) { .logo-dark { display: none; } }
-  * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--ground);
-         color: var(--ink); font: 400 17px/1.6 Inter, system-ui, sans-serif; }
-  main { max-width: 640px; padding: 64px 24px; }
-  h1 { margin: 0 0 32px; line-height: 0; }
-  .logo { width: 280px; height: auto; }
-  .tagline { font: 700 20px/1.3 Sora, sans-serif; letter-spacing: -0.01em; color: var(--muted); margin: -8px 0 20px; }
-  .lead { font: 700 28px/1.25 Sora, sans-serif; letter-spacing: -0.02em; color: var(--ink); margin: 0 0 16px; }
-  p { margin: 0 0 16px; color: var(--muted); }
-  a { color: var(--link); font-weight: 500; }
-  code { font-family: "JetBrains Mono", monospace; font-size: 15px; }
-</style>
-</head>
-<body>
-<main>
-  <h1><img class="logo logo-light" src="huella-logo.svg" alt="Huella"><img class="logo logo-dark" src="huella-logo-reversed.svg" alt="Huella"></h1>
-  <p class="lead">The replay button for your JavaFX app.</p>
-  <p class="tagline">Every interaction, step by step.</p>
-  <p>Huella records what a person does in a JavaFX app as steps anyone can read, and plays them back: to reproduce a bug from
-     a report, to turn a session into a test, and to run one scenario over many cases with variables.</p>
-  <p>It records the meaning of each action, not the pixels, so steps survive a new layout, theme, window size or language. A
-     password is never recorded, and Huella sends nothing anywhere.</p>
-  <p><em>Huella</em> is Spanish for "footprint": a recording is the trail a person left, followed back step by step.</p>
-  <p>Nothing is released yet. It sits with <a href="/abanico/">Abanico</a>, <a href="/ladrillo/">Ladrillo</a> and
-     <a href="/cimiento/">Cimiento</a>.</p>
-</main>
-</body>
-</html>
+<section class="hero">
+  <div class="wrap split">
+    <div>
+      <h1>The replay button for your JavaFX app.</h1>
+      <p class="tagline">Every interaction, step by step.</p>
+      <p class="lead">Huella records what a person does in a JavaFX app as steps anyone can read, and plays them back: to
+        reproduce a bug from a report, to turn a session into a test, and to run one scenario over many cases.</p>
+      <div class="actions">
+        <a class="button primary" href="{{root}}docs/getting-started.html">Get started</a>
+        <a class="button secondary" href="{{root}}docs/scripts.html">Read a script</a>
+        <a class="button secondary" href="https://github.com/vimagox/huella">GitHub</a>
+      </div>
+      <p class="versions">Java 8 with JavaFX, and OpenJFX 17, 21 and 25. MIT licensed. 0.1.0 on Maven Central:
+        <code>co.vimagox:huella</code>.</p>
+    </div>
+    <figure class="script shot flush">
+<pre><code><span class="s"># Weigh pears and save them.</span>
+<span class="k">set</span>     "Weight"            to "12.5"
+<span class="k">choose</span>  #food               "Pears"
+<span class="k">toggle</span>  checkbox "Fresh"    on
+<span class="k">press</span>   button "Save"
+<span class="k">wait</span>    #status             visible
+<span class="k">expect</span>  #status             shows "Saved 12.5 kg"</code></pre>
+      <figcaption>A recording, as Huella writes it: what the person meant, on targets the app names.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <h2>From a session to a test</h2>
+    <p class="intro">Huella lives inside the app. It records the meaning of each action, not the pixels, so the steps
+      survive a new layout, a new theme, another window size and, with ids, another language.</p>
+    <ol class="steps">
+      <li>
+        <h3>Record</h3>
+        <p>A person works in the app with the recording bar open, or the app records in code. Each action is a step:
+          <code>press</code>, <code>set</code>, <code>choose</code>.</p>
+        <span class="who">Person</span>
+      </li>
+      <li>
+        <h3>Read</h3>
+        <p>A script is plain text, one step per line. Change a value, copy it with a few steps changed, or write one by
+          hand from the app's list of targets.</p>
+        <span class="who">Person or agent</span>
+      </li>
+      <li>
+        <h3>Replay</h3>
+        <p>Each step finds its target, waits until it is ready, acts as the control would and checks what it shows.
+          The first failure says which step, why, and what came close.</p>
+        <span class="who">Automatic</span>
+      </li>
+      <li>
+        <h3>Run many</h3>
+        <p>With <code>${variables}</code> and a table, one script runs once per row: in a JUnit test, in CI, or from the
+          command line.</p>
+        <span class="who">Automatic</span>
+      </li>
+    </ol>
+    <p class="more"><a href="{{root}}docs/getting-started.html">Record and replay your first script →</a></p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <h2>Three uses, one format</h2>
+    <p class="intro">The same steps serve whoever reports a bug, whoever fixes it, and whoever keeps it fixed.</p>
+    <div class="features">
+      <div>
+        <h3>A bug report that replays</h3>
+        <p>A tester or a user records, hits the bug and saves. Whoever fixes it plays the steps and sees the same thing.
+          Typed text can be kept apart, so the reporter chooses what to share.</p>
+      </div>
+      <div>
+        <h3>A test from a session</h3>
+        <p>Add an <code>expect</code> step and the recording is a regression test: one line in JUnit, or exported as
+          test code. TestFX tests run it too.</p>
+      </div>
+      <div>
+        <h3>A scenario over many cases</h3>
+        <p>Name what changes as variables and give a table: the same steps for every weight, language or account, with a
+          report per row.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <h2>Where it runs</h2>
+    <p class="intro">A small library with no dependency but JavaFX, and the tools around it.</p>
+    <div class="ways">
+      <div>
+        <h3>In your app</h3>
+        <p>Add <code>co.vimagox:huella</code>, put the recording bar behind a shortcut, and an app that never opens it
+          pays nothing.</p>
+        <p><a href="{{root}}docs/getting-started.html">Getting started →</a></p>
+      </div>
+      <div>
+        <h3>In your tests</h3>
+        <p><code>Player.play(script, stage).assertPassed()</code> in JUnit or TestFX, once per row of a table, by meaning
+          or with the real pointer and keys.</p>
+        <p><a href="{{root}}docs/tests.html">Scripts in tests →</a></p>
+      </div>
+      <div>
+        <h3>From the command line</h3>
+        <p><code>huella run</code> starts the app fresh for each script and row. <code>huella targets</code> lists what a
+          step can name. Results come as text or JSON.</p>
+        <p><a href="{{root}}docs/command-line.html">The command line →</a></p>
+      </div>
+      <div>
+        <h3>For agents</h3>
+        <p>An MCP server: an agent reads the guide, lists the targets, runs steps against the real app and builds a
+          regression test one checked step at a time.</p>
+        <p><a href="{{root}}docs/agents.html">Agents →</a></p>
+      </div>
+      <div>
+        <h3>In any app</h3>
+        <p><code>-javaagent:huella-attach.jar</code> puts the bar in an app that does not include Huella, with no change
+          to its code, and lets the command line reach it.</p>
+        <p><a href="{{root}}docs/java-agent.html">The Java agent →</a></p>
+      </div>
+      <div>
+        <h3>With your components</h3>
+        <p>A library's composite controls get steps of their own through an adapter. Ladrillo's come with
+          <code>huella-ladrillo</code>.</p>
+        <p><a href="{{root}}docs/libraries.html">Component libraries →</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap split">
+    <div>
+      <h2>Private by default</h2>
+      <p>A password is never recorded: its step names a variable, and its value is given to the run. Recording is off until
+        the app turns it on, and Huella sends nothing anywhere: the app decides where a recording goes.</p>
+      <p><a href="{{root}}docs/bug-reports.html">Bug reports and what they keep →</a></p>
+    </div>
+    <div>
+      <h2>Huella</h2>
+      <p><em>Huella</em> is Spanish for "footprint": a recording is the trail a person left, followed back step by step. It
+        sits with <a href="https://vimagox.co/abanico/">Abanico</a>, the workbench for JavaFX components, and
+        <a href="https://vimagox.co/ladrillo/">Ladrillo</a>, their building blocks, and works with any JavaFX app.</p>
+    </div>
+  </div>
+</section>

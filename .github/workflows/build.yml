@@ -64,16 +64,15 @@ jobs:
           -Pabanico.java=${{ matrix.java }} -Porg.gradle.java.installations.auto-download=false --continue
       - name: The site (vimagox.co/huella)
         if: matrix.java == 21
-        run: |
-          mkdir -p build/site
-          cp -R site/. build/site/
-          cp brand/favicon.svg brand/huella-logo.svg brand/huella-logo-reversed.svg build/site/
+        run: >
+          ./gradlew :huella-site:site -Phuella.java=21 -Pladrillo.java=21 -Pabanico.java=21
+          -Porg.gradle.java.installations.auto-download=false
       - name: Keep the site
         if: matrix.java == 21
         uses: actions/upload-artifact@v5
         with:
           name: site
-          path: huella/build/site
+          path: huella/huella-site/build/site
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@v5

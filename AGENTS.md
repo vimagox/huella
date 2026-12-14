@@ -31,4 +31,6 @@ the layers, the names) and `PLAN.md` (what comes when) before writing code.
 
 `huella-ladrillo` takes Ladrillo from `../ladrillo` (an included build, which itself includes `../abanico`).
 
-`site/` is vimagox.co/huella, published by CI from `main` with the favicon and logos from `brand/`.
+`site/` (the landing page, the template, the order of the docs) and `docs/` are vimagox.co/huella, built by
+`./gradlew :huella-site:site` and published by CI from `main`. `docs/scripts.md` is also the guide the core ships
+(`huella guide`, the MCP server): keep it free of links, as it is read as plain text there too.
