@@ -67,7 +67,7 @@ Phase 2 decides which roles a name uses; the format takes any word.
 | `slide T to N` | `slide "Amount" to 7.5` |
 | `select T rows V V ...` / `select T none` | `select table 1 rows "Apples" "Pears"` |
 | `open T` / `close T` | `close dialog "Delete"` |
-| `key "K" [on T]` | `key "Ctrl+S"`, `key "Escape" on #name` |
+| `key "K" [on T]` | `key "Ctrl+S"`, `key "Esc" on #name` |
 | `wait T S` | `wait button "Save" enabled` |
 | `expect T shows V` | `expect #status shows "Saved"` |
 | `expect T is S` | `expect "Fresh" is checked` |

@@ -57,6 +57,14 @@ design note in `design/`.
 - The recording bar (record, stop, play, save; the steps as they grow) and a shortcut, off by default.
 - Replay by robot on JavaFX 11+ (found by reflection).
 
+## 8. The command line and the MCP server
+
+- `huella-cli`: run a script or a folder against an app started in a JVM of its own, once per row of a table; list a
+  window's targets with their roles and values; expand a script over a table; check scripts; results as text or JSON.
+- An MCP server over it on standard input and output, so agents read the guide, list targets, run and record scripts.
+- The guide to the format as a resource in the core, the same for people and agents (`huella guide`).
+- Tests: each command and each tool against a small app, headless, in a JVM of its own.
+
 ## Later, maybe
 
 - Steps for drag and drop, for a canvas, for custom controls through the SPI only.
@@ -64,9 +72,7 @@ design note in `design/`.
 - A recording attached to an app's own bug report, with what the person chooses to share.
 - An attach module (`huella-attach`, a `-javaagent`): Huella and its bar in an app that does not include Huella, with
   no change to its code. Still inside the app's JVM.
-- A command line (`huella-cli`): run a script or a folder against an app, expand a script over a table, print a
-  window's targets, results as text or JSON; and an MCP server over it, so agents record, run and write scripts.
-- The guide to the format as a resource, the same one for people and agents (`huella guide`).
+- The command line against an app that is already running, through `huella-attach`.
 - A window to keep, compare and run many scripts and their reports: in Huella's own tools, or as a panel in Abanico.
 
 ## Open

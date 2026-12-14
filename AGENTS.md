@@ -25,6 +25,7 @@ the layers, the names) and `PLAN.md` (what comes when) before writing code.
 ./gradlew build                     # Java 8 (a JDK 8 that bundles JavaFX), tests headless (Monocle)
 ./gradlew build -Phuella.java=17    # or 21, 25: OpenJFX from Maven Central; add -Pladrillo.java and -Pabanico.java
 ./gradlew :huella:demo              # the demo app the tests drive, in a window
+./gradlew :huella-cli:allJar        # the command line and MCP server, with the core, in one jar
 ```
 
 `huella-ladrillo` takes Ladrillo from `../ladrillo` (an included build, which itself includes `../abanico`).

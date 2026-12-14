@@ -26,6 +26,26 @@ public final class ScriptFormat {
     private ScriptFormat() {
     }
 
+    /**
+     * The guide to the format, in Markdown: the same text for people and agents, and what {@code huella guide} and the
+     * MCP server give.
+     */
+    public static String guide() {
+        try (java.io.InputStream in = ScriptFormat.class.getResourceAsStream("guide.md")) {
+            if (in == null) {
+                throw new IllegalStateException("guide.md is missing from Huella's jar");
+            }
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            for (int n; (n = in.read(buffer)) > 0; ) {
+                out.write(buffer, 0, n);
+            }
+            return new String(out.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     // ---------------------------------------------------------------- reading
 
     /** The script in {@code text}. */

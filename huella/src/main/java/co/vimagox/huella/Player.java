@@ -147,6 +147,11 @@ public final class Player {
         return Robots.available();
     }
 
+    /** What a node shows, as {@code expect ... shows} reads it. On the UI thread. */
+    static String shown(Node node) {
+        return Run.shown(node);
+    }
+
     public static Options options() {
         return new Options();
     }

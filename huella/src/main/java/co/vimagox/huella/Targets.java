@@ -31,6 +31,8 @@ public final class Targets {
         private final Target target;
         private final Stability stability;
         private final String why;
+        private String role;
+        private String shown;
 
         Name(Target target, Stability stability, String why) {
             this.target = target;
@@ -49,6 +51,16 @@ public final class Targets {
         /** In words: what the name is made of, and for one that is not stable, what would make it so. */
         public String why() {
             return why;
+        }
+
+        /** The node's role, as a target writes it: {@code button}, {@code field}, {@code checkbox}... */
+        public String role() {
+            return role;
+        }
+
+        /** What the node shows, as {@code expect ... shows} reads it: its text, value or selection; or null. */
+        public String shown() {
+            return shown;
         }
 
         @Override
@@ -147,6 +159,13 @@ public final class Targets {
         if (e == null) {
             throw new IllegalArgumentException("not a target (a part of a control's skin?): " + node);
         }
+        Name name = nameOf(index, e, node);
+        name.role = e.role;
+        name.shown = Player.shown(node);
+        return name;
+    }
+
+    private static Name nameOf(SceneIndex index, SceneIndex.Entry e, Node node) {
         // 1. its id, with its parents' ids as long as that is not enough
         if (e.id() != null) {
             List<String> ids = new ArrayList<>();

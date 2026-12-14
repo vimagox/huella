@@ -70,14 +70,23 @@ Run it once per row of a table, with each row's values in the script's `${variab
 Player.playEach(script, Table.csv(reader), () -> freshStage(), Player.options());
 ```
 
+From outside, `huella-cli` starts the app in a JVM of its own and runs scripts in it, lists the targets a step can
+name, and serves the same to agents over MCP:
+
+```sh
+java -jar huella-cli-all.jar run scripts/ --table cases.csv --classpath app.jar --app com.example.App
+java -jar huella-cli-all.jar targets --classpath app.jar --app com.example.App
+java -jar huella-cli-all.jar mcp --classpath app.jar --app com.example.App
+```
+
 Steps act on what a control means by default; `Player.options().byRobot()`, or `by robot` on a step, clicks and
 types with the system's robot instead (JavaFX 11 and later). `JavaCode.junit4(script, "com.example", "SaveTest")`
 writes a script as a JUnit 4 test, and `huella-ladrillo` teaches Huella the components of
 [Ladrillo](https://github.com/vimagox/ladrillo); other libraries can do the same through the `Adapter` interface.
 
-[`design/format.md`](design/format.md) describes the steps; [`PLAN.md`](PLAN.md) says what came when and what may
-come later, such as a command line and an MCP server for agents; [`design/direction.md`](design/direction.md) says what
-Huella is and is not.
+The guide to writing scripts is [`guide.md`](huella/src/main/resources/co/vimagox/huella/format/guide.md) (also
+`huella guide`); [`PLAN.md`](PLAN.md) says what came when and what may come later;
+[`design/direction.md`](design/direction.md) says what Huella is and is not.
 
 Huella is the sibling of [Ladrillo](https://github.com/vimagox/ladrillo), a library of JavaFX components, and of
 [Abanico](https://github.com/vimagox/abanico), the workbench that shows and checks them. It works with any JavaFX app,
