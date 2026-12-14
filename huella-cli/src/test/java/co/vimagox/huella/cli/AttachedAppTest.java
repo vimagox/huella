@@ -1,5 +1,7 @@
 package co.vimagox.huella.cli;
 
+import co.vimagox.huella.control.Attachments;
+import co.vimagox.huella.control.Control;
 import javafx.scene.control.Label;
 import javafx.stage.Stage;
 import org.junit.After;
@@ -21,7 +23,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /** An app that includes Huella opens the control itself; the command line reaches it, on every JavaFX. */
-public class ControlTest {
+public class AttachedAppTest {
 
     private Stage stage;
     private Control control;
@@ -58,12 +60,10 @@ public class ControlTest {
         Path folder = Files.createTempDirectory("huella-control");
         ByteArrayOutputStream log = new ByteArrayOutputStream();
         control = Control.start(stage, folder, Main.utf8(log));
-        String pid = Control.pid();
-        assertTrue(pid, pid.matches("\\d+"));
-        assertTrue(new String(log.toByteArray(), StandardCharsets.UTF_8).contains("huella --attach " + pid));
         List<Attachments.Entry> entries = Attachments.list(folder);
         assertEquals(1, entries.size());
-        assertEquals(pid, entries.get(0).pid);
+        String pid = entries.get(0).pid;
+        assertTrue(new String(log.toByteArray(), StandardCharsets.UTF_8).contains("huella --attach " + pid));
 
         CliTest.Ran targets = CliTest.huella("targets", "--attach", "--attach-folder", folder.toString());
         assertEquals(targets.toString(), 0, targets.code);

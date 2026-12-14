@@ -1,4 +1,4 @@
-package co.vimagox.huella.cli;
+package co.vimagox.huella.control;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -6,10 +6,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Just enough JSON for the command line and the MCP server, with no library: objects are {@code Map}s (in order),
+ * Just enough JSON for the control, the command line and the MCP server, with no library: objects are {@code Map}s (in order),
  * arrays {@code List}s, numbers {@code Long} or {@code Double}, and {@code String}, {@code Boolean} and null.
  */
-final class Json {
+public final class Json {
 
     private final String text;
     private int at;
@@ -19,7 +19,7 @@ final class Json {
     }
 
     /** The value in {@code text}; an {@link IllegalArgumentException} says where it is not JSON. */
-    static Object parse(String text) {
+    public static Object parse(String text) {
         Json p = new Json(text);
         p.space();
         Object value = p.value();
@@ -31,7 +31,7 @@ final class Json {
     }
 
     /** An object in order: {@code object("a", 1, "b", "x")}. */
-    static Map<String, Object> object(Object... pairs) {
+    public static Map<String, Object> object(Object... pairs) {
         Map<String, Object> m = new LinkedHashMap<>();
         for (int i = 0; i < pairs.length; i += 2) {
             m.put((String) pairs[i], pairs[i + 1]);
@@ -39,7 +39,8 @@ final class Json {
         return m;
     }
 
-    static String write(Object value) {
+    /** {@code value} as JSON text, on one line. */
+    public static String write(Object value) {
         StringBuilder b = new StringBuilder();
         write(value, b);
         return b.toString();
@@ -84,10 +85,10 @@ final class Json {
     }
 
     /** JSON written elsewhere, put in as it is: a report's {@code toJson()}. */
-    static final class Raw {
+    public static final class Raw {
         final String json;
 
-        Raw(String json) {
+        public Raw(String json) {
             this.json = json;
         }
     }

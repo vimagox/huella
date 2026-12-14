@@ -1,5 +1,9 @@
 package co.vimagox.huella.cli;
 
+import co.vimagox.huella.control.Attachments;
+import co.vimagox.huella.control.Control;
+import co.vimagox.huella.control.Json;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;

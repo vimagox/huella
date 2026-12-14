@@ -1,5 +1,8 @@
 package co.vimagox.huella.cli;
 
+import co.vimagox.huella.control.Json;
+import co.vimagox.huella.control.Session;
+
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.stage.Stage;

@@ -1,5 +1,7 @@
 package co.vimagox.huella.cli;
 
+import co.vimagox.huella.control.Json;
+
 import org.junit.Test;
 
 import java.io.ByteArrayInputStream;

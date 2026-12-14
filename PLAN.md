@@ -72,8 +72,8 @@ design note in `design/`.
 - With `control`, a connection on this machine only, found through a file for the user alone, so `huella run`,
   `targets` and `mcp` reach the running app with `--attach`.
 - Tests: the agent in a test's JVM, and the jar in an app's JVM of its own.
-- The control public in `huella-cli` (`Control.start`), for an app that includes Huella; no module but `java.base` for
-  it, so an installed app's trimmed runtime needs only `java.instrument`, and only for the agent.
+- The control in a module of its own, `huella-control` (`Control.start`), for an app that includes Huella; no module
+  but `java.base` for it, so an installed app's trimmed runtime needs only `java.instrument`, and only for the agent.
 
 ## Later, maybe
 

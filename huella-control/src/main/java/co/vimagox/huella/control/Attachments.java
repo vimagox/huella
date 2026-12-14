@@ -1,4 +1,4 @@
-package co.vimagox.huella.cli;
+package co.vimagox.huella.control;
 
 import java.io.IOException;
 import java.io.Reader;

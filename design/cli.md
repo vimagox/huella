@@ -101,8 +101,9 @@ Recording is for a person at the app's window. An agent starts it, the person wo
 turn them into a test or a reproduction. Steps the agent runs by robot meanwhile are recorded too, as a person's
 would be.
 
-An app already running with `-javaagent:huella-attach.jar=control` is reached with `--attach` in place of `--app`
-(`design/attach.md`). It answers the same requests through `Session`, the part `Host` and the agent share.
+An app already running with Huella's control open, its own (`Control.start`) or the agent's
+(`-javaagent:huella-attach.jar=control`), is reached with `--attach` in place of `--app` (`design/attach.md`). It
+answers the same requests through `Session`, in `huella-control`, the part `Host` and the control share.
 
 ## Not yet
 

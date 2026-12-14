@@ -1,5 +1,7 @@
 package co.vimagox.huella.cli;
 
+import co.vimagox.huella.control.Json;
+
 import org.junit.After;
 import org.junit.Assume;
 import org.junit.Test;

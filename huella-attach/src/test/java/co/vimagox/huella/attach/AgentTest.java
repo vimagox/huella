@@ -1,7 +1,8 @@
 package co.vimagox.huella.attach;
 
+import co.vimagox.huella.control.Attachments;
+import co.vimagox.huella.control.Session;
 import co.vimagox.huella.Recorder;
-import co.vimagox.huella.cli.Attachments;
 import co.vimagox.huella.cli.Main;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -89,8 +90,8 @@ public class AgentTest {
             if (agent != null) {
                 agent.stop();
             }
-            for (Window w : new java.util.ArrayList<>(co.vimagox.huella.cli.Session.allWindows() == null
-                    ? java.util.Collections.<Window>emptyList() : co.vimagox.huella.cli.Session.allWindows())) {
+            for (Window w : new java.util.ArrayList<>(Session.allWindows() == null
+                    ? java.util.Collections.<Window>emptyList() : Session.allWindows())) {
                 if (w instanceof Stage && w != FxToolkit.toolkitContext().getRegisteredStage()) {
                     ((Stage) w).close();
                 }
@@ -114,7 +115,7 @@ public class AgentTest {
 
     private boolean barShowing() throws Exception {
         return fx(() -> {
-            for (Window w : co.vimagox.huella.cli.Session.allWindows()) {
+            for (Window w : Session.allWindows()) {
                 if (w.isShowing() && w.getScene() != null
                         && Boolean.TRUE.equals(w.getScene().getRoot().getProperties().get(Recorder.IGNORED))) {
                     return true;

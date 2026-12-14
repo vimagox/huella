@@ -26,7 +26,7 @@ the layers, the names) and `PLAN.md` (what comes when) before writing code.
 ./gradlew build -Phuella.java=17    # or 21, 25: OpenJFX from Maven Central; add -Pladrillo.java and -Pabanico.java
 ./gradlew :huella:demo              # the demo app the tests drive, in a window
 ./gradlew :huella-cli:allJar        # the command line and MCP server, with the core, in one jar
-./gradlew :huella-attach:jar        # the -javaagent, with the core and the command line inside
+./gradlew :huella-attach:jar        # the -javaagent, with the core, the control and the command line inside
 ```
 
 `huella-ladrillo` takes Ladrillo from `../ladrillo` (an included build, which itself includes `../abanico`).

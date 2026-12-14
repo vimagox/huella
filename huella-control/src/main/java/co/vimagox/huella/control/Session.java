@@ -1,4 +1,4 @@
-package co.vimagox.huella.cli;
+package co.vimagox.huella.control;
 
 import co.vimagox.huella.Player;
 import co.vimagox.huella.Recorder;
@@ -89,7 +89,8 @@ public final class Session {
         return Json.write(Json.object("ready", true, "windows", fx(this::titles)));
     }
 
-    void main(Window window) {
+    /** The window scripts play in from now on. */
+    public void main(Window window) {
         this.main = window;
     }
 
@@ -255,11 +256,12 @@ public final class Session {
     }
 
     /** Runs {@code task} on the UI thread and waits for it; IllegalStateException when JavaFX is not started. */
-    static <T> T fx(Callable<T> task) throws Exception {
+    public static <T> T fx(Callable<T> task) throws Exception {
         return fx(task, 30_000);
     }
 
-    static <T> T fx(Callable<T> task, long timeoutMillis) throws Exception {
+    /** As {@link #fx(Callable)}, waiting at most {@code timeoutMillis}. */
+    public static <T> T fx(Callable<T> task, long timeoutMillis) throws Exception {
         if (Platform.isFxApplicationThread()) {
             return task.call();
         }
@@ -276,7 +278,8 @@ public final class Session {
         }
     }
 
-    static String message(Throwable e) {
+    /** What went wrong, from the cause a wrapper hides. */
+    public static String message(Throwable e) {
         while ((e instanceof java.lang.reflect.InvocationTargetException || e instanceof ExecutionException)
                 && e.getCause() != null) {
             e = e.getCause();

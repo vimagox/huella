@@ -1,6 +1,6 @@
 package co.vimagox.huella.attach;
 
-import co.vimagox.huella.cli.Attachments;
+import co.vimagox.huella.control.Attachments;
 import co.vimagox.huella.cli.Main;
 import org.junit.After;
 import org.junit.Assume;

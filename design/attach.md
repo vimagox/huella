@@ -36,8 +36,11 @@ and does nothing. An app on 8 includes Huella and calls `RecordingBar.installSho
 
 ## The control
 
-The control is `co.vimagox.huella.cli.Control`, in `huella-cli`, so an app that includes Huella opens it too, with
-`Control.start(stage)`, behind a setting of its own; the agent opens it with `control`. In an app, the stage given is
+The control is `co.vimagox.huella.control.Control`, in a module of its own, `huella-control`, with `Session` (the
+requests it answers), `Json` and `Attachments` (its files). An app that includes Huella opens it with
+`Control.start(stage)`, behind a setting of its own; the agent opens it with `control`; the command line is its client.
+An app that depends only on `huella` carries no code that listens, and one that offers the control does not carry the
+command line. In an app, the stage given is
 where scripts play first, and on JavaFX 8 (no list of windows) the only window a client sees.
 
 With `control`, the agent opens a server socket on the loopback address, on a port the system picks. It writes a file

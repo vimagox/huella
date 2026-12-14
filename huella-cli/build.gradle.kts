@@ -1,5 +1,5 @@
-// The command line and the MCP server: run scripts against an app started in a JVM of its own. No dependency but
-// Huella's core and JavaFX (which the app brings).
+// The command line and the MCP server: run scripts against an app started in a JVM of its own, or one with Huella's
+// control open. No dependency but Huella's core and control, and JavaFX (which the app brings).
 plugins {
     id("huella-java-library")
 }
@@ -8,6 +8,7 @@ description = "Huella's command line and MCP server: run scripts against a JavaF
 
 dependencies {
     implementation(project(":huella"))
+    implementation(project(":huella-control"))
 }
 
 tasks.jar {
@@ -16,14 +17,16 @@ tasks.jar {
     }
 }
 
-// One jar with Huella's core inside: java -jar huella-cli-all.jar run ... --classpath app.jar --app com.example.Main
+// One jar with Huella's core and control inside:
+//   java -jar huella-cli-all.jar run ... --classpath app.jar --app com.example.Main
 val allJar = tasks.register<Jar>("allJar") {
     group = "build"
-    description = "The command line with Huella's core in one jar."
+    description = "The command line with Huella's core and control in one jar."
     archiveClassifier.set("all")
     manifest.from(tasks.jar.get().manifest)
     from(sourceSets["main"].output)
     from(project(":huella").extensions.getByType<SourceSetContainer>()["main"].output)
+    from(project(":huella-control").extensions.getByType<SourceSetContainer>()["main"].output)
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 tasks.assemble { dependsOn(allJar) }

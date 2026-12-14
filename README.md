@@ -81,7 +81,8 @@ java -jar huella-cli-all.jar mcp --classpath app.jar --app com.example.App
 
 An app that does not include Huella gets it from the agent, with no change to its code:
 `java -javaagent:huella-attach.jar=control -jar app.jar` puts the recording bar's shortcut on its windows, and
-`huella run --attach` runs scripts in it as it runs (JavaFX 9 and later).
+`huella run --attach` runs scripts in it as it runs (JavaFX 9 and later). An app that includes Huella lets the same
+tools in with `huella-control`'s `Control.start`, behind a setting of its own.
 
 Steps act on what a control means by default; `Player.options().byRobot()`, or `by robot` on a step, clicks and
 types with the system's robot instead (JavaFX 11 and later). `JavaCode.junit4(script, "com.example", "SaveTest")`

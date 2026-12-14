@@ -1,4 +1,4 @@
-package co.vimagox.huella.cli;
+package co.vimagox.huella.control;
 
 import org.junit.Test;
 

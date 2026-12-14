@@ -21,8 +21,8 @@ shortcut, a Help menu item, a setting.
 
 ```kotlin
 dependencies {
-    implementation("co.vimagox:huella:0.1.0")      // recording, replay and the recording bar
-    implementation("co.vimagox:huella-cli:0.1.0")  // only for the control below
+    implementation("co.vimagox:huella:0.1.0")          // recording, replay and the recording bar
+    implementation("co.vimagox:huella-control:0.1.0")  // only for the control below
 }
 ```
 
@@ -35,11 +35,12 @@ RecordingBar.installShortcut(stage, KeyCombination.keyCombination("Shortcut+Shif
 ### Let local tools reach it
 
 The control lets [the command line](command-line.md) and an [agent over MCP](agents.md) run scripts in the running
-app, from this machine and this user only. The app opens it when the person allows it, and closes it when they stop
+app, from this machine and this user only. It is a module of its own, so an app that does not offer it carries no code
+that listens. The app opens it when the person allows it, and closes it when they stop
 allowing it:
 
 ```java
-Control control = Control.start(stage);   // co.vimagox.huella.cli.Control
+Control control = Control.start(stage);   // co.vimagox.huella.control.Control
 // ...
 control.close();
 ```

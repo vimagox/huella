@@ -1,5 +1,5 @@
 // A -javaagent that puts Huella in an app that does not include it: the recording bar's shortcut on its windows,
-// and with the control option, scripts from huella --attach. Its jar holds Huella's core and command line.
+// and with the control option, scripts from huella --attach. Its jar holds Huella's core, control and command line.
 plugins {
     id("huella-java-library")
 }
@@ -8,6 +8,7 @@ description = "Huella's agent: the recording bar and huella --attach in any Java
 
 dependencies {
     implementation(project(":huella"))
+    implementation(project(":huella-control"))
     implementation(project(":huella-cli"))
 }
 
@@ -23,6 +24,7 @@ tasks.jar {
         )
     }
     from(outputOf(":huella"))
+    from(outputOf(":huella-control"))
     from(outputOf(":huella-cli"))
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }

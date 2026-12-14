@@ -1,5 +1,7 @@
 package co.vimagox.huella.cli;
 
+import co.vimagox.huella.control.Json;
+import co.vimagox.huella.control.Session;
 import co.vimagox.huella.Script;
 import co.vimagox.huella.Step;
 import co.vimagox.huella.format.ScriptFormat;

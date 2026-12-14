@@ -1,8 +1,8 @@
 package co.vimagox.huella.attach;
 
+import co.vimagox.huella.control.Control;
+import co.vimagox.huella.control.Session;
 import co.vimagox.huella.Recorder;
-import co.vimagox.huella.cli.Control;
-import co.vimagox.huella.cli.Session;
 import co.vimagox.huella.ui.RecordingBar;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
