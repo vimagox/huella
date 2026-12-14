@@ -18,4 +18,4 @@ includeBuild("../ladrillo") {
     }
 }
 
-include("huella", "huella-ladrillo", "huella-cli")
+include("huella", "huella-ladrillo", "huella-cli", "huella-attach")

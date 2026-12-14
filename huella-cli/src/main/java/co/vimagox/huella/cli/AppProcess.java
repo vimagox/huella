@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit;
  * The app, running in a JVM of its own with {@link Host} inside: started fresh for each run, so a run never begins
  * where another left off. Requests and answers go through the process's standard input and output.
  */
-final class AppProcess implements AutoCloseable {
+final class AppProcess implements App {
 
     /** How to start the app: on the command line, {@code --app}, {@code --classpath} and the rest. */
     static final class Config {
@@ -28,6 +28,10 @@ final class AppProcess implements AutoCloseable {
         final List<String> appArgs = new ArrayList<>();
         boolean headless;
         long startTimeout = 30_000;
+        /** Not null to connect to a running app instead: its process id, or empty for the only one. */
+        String attach;
+        /** Where running apps are listed; null for {@link Attachments#defaultFolder()}. */
+        java.nio.file.Path attachFolder;
         /** Where the app's own output goes; null for this process's standard error. */
         PrintStream log;
     }
@@ -117,13 +121,13 @@ final class AppProcess implements AutoCloseable {
         return new AppProcess(p, log, c.startTimeout);
     }
 
-    /** The titles of the windows showing when the app was ready. */
-    List<Object> windows() {
+    @Override
+    public List<Object> windows() {
         return windows;
     }
 
-    /** Sends one request and waits for its answer; an answer with {@code error} is thrown as an IOException. */
-    Map<String, Object> call(Map<String, Object> request) throws IOException {
+    @Override
+    public Map<String, Object> call(Map<String, Object> request) throws IOException {
         in.write(Json.write(request));
         in.write('\n');
         in.flush();
@@ -134,8 +138,14 @@ final class AppProcess implements AutoCloseable {
         return answer;
     }
 
-    boolean alive() {
+    @Override
+    public boolean alive() {
         return process.isAlive();
+    }
+
+    @Override
+    public boolean fresh() {
+        return true;
     }
 
     @SuppressWarnings("unchecked")

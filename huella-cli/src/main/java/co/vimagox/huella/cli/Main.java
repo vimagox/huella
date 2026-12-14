@@ -35,6 +35,7 @@ public final class Main {
             "  huella check SCRIPT...",
             "  huella guide",
             "  huella mcp APP",
+            "  huella attached",
             "",
             "APP is how to start the app, each in a JVM of its own:",
             "  --app CLASS          its main class: a javafx.application.Application (any class with main on 9+)",
@@ -44,11 +45,14 @@ public final class Main {
             "  --headless           with Monocle, which must be on its classpath: no window on the screen",
             "  --start-timeout 30s  how long to wait for its first window",
             "  -- ARGS...           its own arguments",
+            "or, for an app already running with -javaagent:huella-attach.jar=control:",
+            "  --attach [PID]       that app, by its process id when several run; runs do not start it fresh",
             "",
             "run starts the app fresh for each script and each row of the table, and plays the script in it.",
             "targets lists what steps can name in the app's windows. expand writes one script per row, the row's",
             "values as its variables. check reads scripts without running them. guide prints the format.",
-            "mcp serves the same over the Model Context Protocol on standard input and output, for agents.");
+            "mcp serves the same over the Model Context Protocol on standard input and output, for agents.",
+            "attached lists the running apps --attach can reach.");
 
     private Main() {
     }
@@ -60,7 +64,7 @@ public final class Main {
     }
 
     /** Runs one command; what {@code main} does, without exiting. */
-    static int run(String[] args, InputStream in, PrintStream out, PrintStream err) {
+    public static int run(String[] args, InputStream in, PrintStream out, PrintStream err) {
         if (args.length == 0 || "help".equals(args[0]) || "--help".equals(args[0]) || "-h".equals(args[0])) {
             (args.length == 0 ? err : out).println(USAGE);
             return args.length == 0 ? 2 : 0;
@@ -85,6 +89,8 @@ public final class Main {
                 case "guide":
                     out.print(ScriptFormat.guide());
                     return 0;
+                case "attached":
+                    return attached(a, out);
                 case "mcp":
                     a.app.log = err;
                     return new Mcp(a.app, in, out, err).serve();
@@ -126,7 +132,7 @@ public final class Main {
                 Map<String, Object> run = Json.object("script", file.toString(), "row", table == null ? null : r + 1,
                         "values", table == null ? null : rows.get(r));
                 Map<String, Object> answer;
-                try (AppProcess app = AppProcess.start(a.app)) {
+                try (App app = App.open(a.app)) {
                     answer = app.call(Json.object("op", "play", "script", text, "variables", values,
                             "robot", a.robot, "timeout", a.timeout));
                 } catch (IOException e) {
@@ -204,7 +210,7 @@ public final class Main {
     // ---------------------------------------------------------------- targets
 
     private static int targets(Args a, PrintStream out) throws IOException {
-        try (AppProcess app = AppProcess.start(a.app)) {
+        try (App app = App.open(a.app)) {
             if (a.after != null) {
                 Map<String, Object> played = app.call(Json.object("op", "play", "script", read(a.after),
                         "variables", a.vars, "robot", a.robot, "timeout", a.timeout));
@@ -260,6 +266,19 @@ public final class Main {
     private static String quote(String s) {
         String shown = s.length() > 60 ? s.substring(0, 57) + "..." : s;
         return "\"" + shown.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\"";
+    }
+
+    /** The running apps that {@code --attach} can reach, one per line: process id, then the app. */
+    private static int attached(Args a, PrintStream out) throws IOException {
+        java.nio.file.Path folder = a.app.attachFolder != null ? a.app.attachFolder : Attachments.defaultFolder();
+        List<Attachments.Entry> entries = Attachments.list(folder);
+        for (Attachments.Entry e : entries) {
+            out.println(e.pid + "  " + e.app);
+        }
+        if (entries.isEmpty()) {
+            out.println("no app is running with huella-attach's control");
+        }
+        return 0;
     }
 
     // ---------------------------------------------------------------- expand, check
@@ -353,6 +372,12 @@ public final class Main {
                     case "--java":
                         app.java = value(args, ++i, arg);
                         break;
+                    case "--attach":
+                        app.attach = i + 1 < args.length && args[i + 1].matches("\\d+") ? args[++i] : "";
+                        break;
+                    case "--attach-folder":
+                        app.attachFolder = Paths.get(value(args, ++i, arg));
+                        break;
                     case "--headless":
                         app.headless = true;
                         break;
@@ -424,7 +449,7 @@ public final class Main {
         }
     }
 
-    static PrintStream utf8(java.io.OutputStream out) {
+    public static PrintStream utf8(java.io.OutputStream out) {
         try {
             return new PrintStream(out, true, "UTF-8");
         } catch (UnsupportedEncodingException e) {

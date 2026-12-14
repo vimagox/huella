@@ -45,6 +45,7 @@ in one JVM either. It costs the JVM's start each time: about a quarter of a seco
 | `check SCRIPT...` | reads scripts without an app: their steps and variables, or the line of an error |
 | `guide` | the format's guide |
 | `mcp APP` | the MCP server below |
+| `attached` | the apps running with the agent's control, which `--attach` reaches (`design/attach.md`) |
 
 `run` prints `PASS` or `FAIL` with the script and its row, the report of each failure, and `2 of 3 runs passed`.
 With `--json`, it prints one object instead: `passed`, and `runs` with each run's script, row, values and whole report
@@ -100,9 +101,10 @@ Recording is for a person at the app's window. An agent starts it, the person wo
 turn them into a test or a reproduction. Steps the agent runs by robot meanwhile are recorded too, as a person's
 would be.
 
+An app already running with `-javaagent:huella-attach.jar=control` is reached with `--attach` in place of `--app`
+(`design/attach.md`). It answers the same requests through `Session`, the part `Host` and the agent share.
+
 ## Not yet
 
-- Running a script against an app that is already running. That needs `huella-attach` (a `-javaagent`; `PLAN.md`,
-  Later). The `Host` protocol is the part it would reuse.
 - Apps on the module path (`--module-path`, `-m`).
 - Runs in parallel: one app at a time.

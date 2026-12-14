@@ -33,11 +33,14 @@ final class Mcp {
             + "run_script plays steps in the app as it is; start_app gives a fresh app. A script that passes is a "
             + "regression test: save its text as a .huella file.";
 
+    private static final String ATTACHED = "this server is attached to an app that was already running: it "
+            + "cannot start it fresh; run steps that bring it back to where the script begins";
+
     private final AppProcess.Config config;
     private final BufferedReader in;
     private final PrintStream out;
     private final PrintStream log;
-    private AppProcess app;
+    private App app;
 
     Mcp(AppProcess.Config config, InputStream in, PrintStream out, PrintStream log) {
         this.config = config;
@@ -48,8 +51,8 @@ final class Mcp {
 
     /** Answers messages until standard input closes; then stops the app. */
     int serve() throws IOException {
-        if (config.app == null) {
-            throw new IllegalArgumentException("mcp needs --app: the app it runs scripts against");
+        if (config.app == null && config.attach == null) {
+            throw new IllegalArgumentException("mcp needs --app, or --attach: the app it runs scripts against");
         }
         try {
             for (String line; (line = in.readLine()) != null; ) {
@@ -122,7 +125,7 @@ final class Mcp {
             return error(id, -32602, e.getMessage());
         } catch (RuntimeException e) {
             e.printStackTrace(log);
-            return error(id, -32603, Host.message(e));
+            return error(id, -32603, Session.message(e));
         }
     }
 
@@ -203,12 +206,16 @@ final class Mcp {
                 case "run_script":
                     return run(args);
                 case "start_app":
+                    if (config.attach != null) {
+                        return text(ATTACHED, true);
+                    }
                     stopApp();
                     return text("started; windows: " + Json.write(app().windows()), false);
                 case "stop_app":
                     boolean was = app != null;
                     stopApp();
-                    return text(was ? "stopped" : "the app was not running", false);
+                    return text(config.attach != null ? "disconnected; the app keeps running"
+                            : was ? "stopped" : "the app was not running", false);
                 case "start_recording":
                     app().call(Json.object("op", "record", "hideText", Boolean.TRUE.equals(args.get("hide_text"))));
                     return text("recording: the steps are written as the person works; stop_recording gives them",
@@ -244,6 +251,9 @@ final class Mcp {
         String script = string(args, "script");
         ScriptFormat.read(script);
         if (Boolean.TRUE.equals(args.get("fresh"))) {
+            if (config.attach != null) {
+                return text(ATTACHED, true);
+            }
             stopApp();
         }
         Map<String, Object> request = Json.object("op", "play", "script", script,
@@ -290,12 +300,12 @@ final class Mcp {
 
     // ---------------------------------------------------------------- the app
 
-    private AppProcess app() throws IOException {
+    private App app() throws IOException {
         if (app != null && !app.alive()) {
             app = null;
         }
         if (app == null) {
-            app = AppProcess.start(config);
+            app = App.open(config);
         }
         return app;
     }

@@ -65,14 +65,20 @@ design note in `design/`.
 - The guide to the format as a resource in the core, the same for people and agents (`huella guide`).
 - Tests: each command and each tool against a small app, headless, in a JVM of its own.
 
+## 9. The agent
+
+- `huella-attach`, a `-javaagent` with Huella inside: the recording bar's shortcut on each of an app's windows, with
+  no change to its code. JavaFX 9 and later.
+- With `control`, a connection on this machine only, found through a file for the user alone, so `huella run`,
+  `targets` and `mcp` reach the running app with `--attach`.
+- Tests: the agent in a test's JVM, and the jar in an app's JVM of its own.
+
 ## Later, maybe
 
 - Steps for drag and drop, for a canvas, for custom controls through the SPI only.
 - Assertions on a table's rows or a chart's data.
 - A recording attached to an app's own bug report, with what the person chooses to share.
-- An attach module (`huella-attach`, a `-javaagent`): Huella and its bar in an app that does not include Huella, with
-  no change to its code. Still inside the app's JVM.
-- The command line against an app that is already running, through `huella-attach`.
+- Loading the agent into an app already running without it, by its process id.
 - A window to keep, compare and run many scripts and their reports: in Huella's own tools, or as a panel in Abanico.
 
 ## Open
