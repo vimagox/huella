@@ -3,6 +3,7 @@ package co.vimagox.huella.diagnostics;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -140,6 +141,35 @@ public final class Finding {
             shown++;
         }
         return b.toString();
+    }
+
+    /**
+     * As fields: kind "exception" (where, class, frame, message only if {@code messages}) or "stall" (millis, frame,
+     * owner "app" or "javafx").
+     */
+    Map<String, Object> fields(boolean messages, Map<String, String> hidden) {
+        Map<String, Object> f = new LinkedHashMap<>();
+        StackTraceElement owner = owner();
+        if (kind == Kind.STALL) {
+            f.put("kind", "stall");
+            f.put("millis", millis);
+            f.put("owner", owner != null ? "app" : frames.isEmpty() ? "unknown" : "javafx");
+        } else {
+            f.put("kind", "exception");
+            f.put("where", where);
+            f.put("class", type);
+            if (messages && message != null) {
+                f.put("message", hide(message, hidden));
+            }
+        }
+        StackTraceElement frame = owner != null ? owner : frames.isEmpty() ? null : frames.get(0);
+        if (frame != null) {
+            f.put("frame", Frames.text(frame));
+        }
+        if (step > 0) {
+            f.put("step", step);
+        }
+        return f;
     }
 
     static String hide(String text, Map<String, String> hidden) {

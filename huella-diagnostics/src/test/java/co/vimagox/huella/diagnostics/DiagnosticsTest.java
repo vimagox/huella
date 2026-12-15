@@ -1,5 +1,6 @@
 package co.vimagox.huella.diagnostics;
 
+import co.vimagox.huella.Note;
 import co.vimagox.huella.Player;
 import co.vimagox.huella.Report;
 import co.vimagox.huella.demo.DemoApp;
@@ -68,37 +69,69 @@ public class DiagnosticsTest {
     }
 
     @Test
-    public void eachFindingGoesOnTheStepThatCausedIt() throws Exception {
+    public void anExceptionNoOneCaughtFailsItsStepAndAStallIsANote() throws Exception {
         diagnostics = Diagnostics.start();
-        Report report = Player.play(ScriptFormat.read("press menu \"Tools › Export\"\n"
-                + "press menu \"Tools › Recalculate\"\n"
-                + "expect #status shows \"Recalculated\"\n"), stage, Player.options().observer(diagnostics.observer()));
-        System.out.println("DIAGNOSTICS java " + System.getProperty("java.specification.version") + "\n" + report
-                + report.toJson());
-        assertTrue(report.toString(), report.passed());
-
-        List<String> export = report.results().get(0).notes();
-        assertEquals(export.toString(), 1, export.size());
-        assertTrue(export.get(0), export.get(0).startsWith("an exception no one caught, in the UI thread:"
-                + " java.lang.IllegalStateException (message hidden)\n  at co.vimagox.huella.demo.DemoApp"));
-        assertFalse("the message is hidden", export.get(0).contains("no folder"));
-
-        List<String> recalculate = report.results().get(1).notes();
+        Report report = Player.play(ScriptFormat.read("press menu \"Tools › Recalculate\"\n"
+                + "expect #status shows \"Recalculated\"\n"
+                + "press menu \"Tools › Refresh\"\n"
+                + "expect #status shows \"Refreshed\"\n"), stage, Player.options().observer(diagnostics.observer()));
+        print(report);
+        List<Note> recalculate = report.results().get(0).notes();
+        assertEquals(Report.Status.PASSED, report.results().get(0).status());
         assertEquals(recalculate.toString(), 1, recalculate.size());
-        assertTrue(recalculate.get(0), recalculate.get(0).matches("the UI thread was blocked \\d+ ms, in"
+        assertTrue(recalculate.get(0).text(), recalculate.get(0).text().matches("the UI thread was blocked \\d+ ms, in"
                 + " co\\.vimagox\\.huella\\.demo\\.DemoApp\\.recalculate\\(DemoApp\\.java:\\d+\\); a JFR recording"
                 + " shows why: jcmd \\d+ JFR\\.start duration=60s filename=stall\\.jfr"));
-        assertTrue(report.results().get(2).notes().isEmpty());
-        assertTrue(report.toJson(), report.toJson().contains("\"notes\":[\"an exception no one caught"));
+        assertEquals("stall", recalculate.get(0).fields().get("kind"));
+        assertEquals("app", recalculate.get(0).fields().get("owner"));
+
+        assertEquals(3, report.failure().index());
+        String refresh = report.results().get(2).notes().get(0).text();
+        assertEquals(refresh, report.reason());
+        assertTrue(refresh, refresh.startsWith("an exception no one caught, in the UI thread:"
+                + " java.lang.IllegalStateException (message hidden)\n  at co.vimagox.huella.demo.DemoApp"));
+        assertFalse("the message is hidden", report.toJson().contains("the list is gone"));
+        assertTrue(report.toJson(), report.toJson().contains("\"findings\":[{\"kind\":\"exception\",\"where\":\"the UI"
+                + " thread\",\"class\":\"java.lang.IllegalStateException\",\"frame\":\"co.vimagox.huella.demo.DemoApp."));
+    }
+
+    @Test
+    public void exploringFindingsAreNotesOnlyAndAStallFailsOnlyOverTheLimit() throws Exception {
+        diagnostics = Diagnostics.start(Diagnostics.options().exceptionsFail(false).maxStallMillis(300));
+        Report report = Player.play(ScriptFormat.read("press menu \"Tools › Refresh\"\n"
+                + "press menu \"Tools › Recalculate\"\n"), stage, Player.options().observer(diagnostics.observer()));
+        assertEquals(Report.Status.PASSED, report.results().get(0).status());
+        assertEquals("exception", report.results().get(0).notes().get(0).fields().get("kind"));
+        assertEquals(2, report.failure().index());
+        assertTrue(report.reason(), report.reason().startsWith("the UI thread was blocked "));
+    }
+
+    @Test
+    public void theAppsHandlerFailsItsStepWithOrWithoutDiagnostics() throws Exception {
+        diagnostics = Diagnostics.start();
+        Report report = Player.play(ScriptFormat.read("press menu \"Tools › Export\"\n"), stage,
+                Player.options().observer(diagnostics.observer()));
+        print(report);
+        assertTrue(report.reason(), report.reason().startsWith("the app's handler threw"
+                + " java.lang.IllegalStateException (message hidden), at co.vimagox.huella.demo.DemoApp"));
+        String note = report.results().get(0).notes().get(0).text();
+        assertTrue(note, note.startsWith("an exception no one caught, in the UI thread:"
+                + " java.lang.IllegalStateException (message hidden)\n  at co.vimagox.huella.demo.DemoApp"));
     }
 
     @Test
     public void messagesAreShownOnlyWhenAskedWithSecretsByName() throws Exception {
         diagnostics = Diagnostics.start(Diagnostics.options().messages(true));
-        Report report = Player.play(ScriptFormat.read("press menu \"Tools › Export\"\n"), stage,
-                Player.options().observer(diagnostics.observer()).variable("secret1", "folder"));
-        String note = report.results().get(0).notes().get(0);
-        assertTrue(note, note.contains("java.lang.IllegalStateException: no ${secret1} to export to\n"));
+        Report report = Player.play(ScriptFormat.read("press menu \"Tools › Refresh\"\n"), stage,
+                Player.options().observer(diagnostics.observer()).variable("secret1", "list"));
+        Note note = report.results().get(0).notes().get(0);
+        assertTrue(note.text(), note.text().contains("java.lang.IllegalStateException: the ${secret1} is gone\n"));
+        assertEquals("the ${secret1} is gone", note.fields().get("message"));
+    }
+
+    private static void print(Report report) {
+        System.out.println("DIAGNOSTICS java " + System.getProperty("java.specification.version") + "\n" + report
+                + report.toJson());
     }
 
     @Test
@@ -135,23 +168,23 @@ public class DiagnosticsTest {
                 + "press \"Close\" in \"Preferences\"\n"
                 + "expect window \"Preferences\" is released\n"), stage,
                 Player.options().observer(diagnostics.observer()));
-        System.out.println("DIAGNOSTICS java " + System.getProperty("java.specification.version") + "\n" + report
-                + report.toJson());
+        print(report);
         assertEquals(6, report.failure() == null ? 6 : report.failure().index());
         if (headlessKeepsWindows()) {
             assertTrue(report.toString(), report.passed());
             assertEquals(2, report.notChecked().size());
-            assertTrue(report.results().get(2).notes().get(0).startsWith("not checked: this platform keeps closed"
-                    + " windows"));
+            assertTrue(report.results().get(2).notes().get(0).text().startsWith("not checked: this platform keeps"
+                    + " closed windows"));
             return;
         }
         assertEquals(Report.Status.PASSED, report.results().get(2).status());
         assertTrue(report.results().get(2).notes().toString(),
-                report.results().get(2).notes().get(0).matches("window \"Settings\" was released after \\d+"
+                report.results().get(2).notes().get(0).text().matches("window \"Settings\" was released after \\d+"
                         + " collections?"));
+        assertEquals("leak", report.results().get(2).notes().get(0).fields().get("kind"));
         assertEquals(6, report.failure().index());
-        assertTrue(report.reason(), report.reason().matches("window \"Preferences\" is still reachable after 10"
-                + " collections over \\d+\\.\\d s\\. Something longer-lived points at it, .* A heap dump shows what"
+        assertTrue(report.reason(), report.reason().matches("window \"Preferences\" is still reachable after \\d+"
+                + " collections over [5-9]\\.\\d s\\. Something longer-lived points at it, .* A heap dump shows what"
                 + " holds it: jcmd \\d+ GC\\.heap_dump preferences\\.hprof"));
     }
 
@@ -175,8 +208,9 @@ public class DiagnosticsTest {
         assertEquals(model.toString(), Release.Status.RELEASED, model.status());
         Release controller = diagnostics.released("a controller").get();
         assertEquals(Release.Status.STILL_REACHABLE, controller.status());
-        assertTrue(controller.toString(), controller.toString().startsWith("\"a controller\" is still reachable after"
-                + " 10 collections over "));
+        assertTrue(controller.toString(), controller.toString().matches("\"a controller\" is still reachable after"
+                + " \\d+ collections over [5-9]\\.\\d s\\. .*"));
+        assertEquals("still_reachable", controller.fields().get("status"));
         assertTrue(controller.toString(), controller.toString().contains(" GC.heap_dump a-controller.hprof"));
         assertNotNull(kept);
     }

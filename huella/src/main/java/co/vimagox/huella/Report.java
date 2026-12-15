@@ -31,13 +31,13 @@ public final class Report {
         private final Step step;
         private final Status status;
         private final long millis;
-        private final List<String> notes;
+        private final List<Note> notes;
 
         Result(int index, Step step, Status status, long millis) {
-            this(index, step, status, millis, Collections.<String>emptyList());
+            this(index, step, status, millis, Collections.<Note>emptyList());
         }
 
-        Result(int index, Step step, Status status, long millis, List<String> notes) {
+        Result(int index, Step step, Status status, long millis, List<Note> notes) {
             this.index = index;
             this.step = step;
             this.status = status;
@@ -64,7 +64,7 @@ public final class Report {
         }
 
         /** What observers noted while it ran (diagnostics, for one); empty without them. */
-        public List<String> notes() {
+        public List<Note> notes() {
             return notes;
         }
     }
@@ -148,8 +148,8 @@ public final class Report {
         StringBuilder b = new StringBuilder();
         for (Result r : results) {
             b.append(prefix(r.status)).append(String.format("%3d  ", r.index)).append(r.step).append('\n');
-            for (String note : r.notes) {
-                b.append("           ").append(note.replace("\n", "\n           ")).append('\n');
+            for (Note note : r.notes) {
+                b.append("           ").append(note.text().replace("\n", "\n           ")).append('\n');
             }
         }
         Result f = failure();
@@ -174,7 +174,8 @@ public final class Report {
 
     /**
      * The report as JSON: {@code passed}, {@code failedAt}, {@code reason}, {@code notChecked} (a count, when any),
-     * and {@code steps} with each outcome and its {@code notes}.
+     * and {@code steps} with each outcome, its {@code notes} as text, and its {@code findings}: the notes that have
+     * fields, as objects.
      */
     public String toJson() {
         Result f = failure();
@@ -197,9 +198,27 @@ public final class Report {
             if (!r.notes.isEmpty()) {
                 b.append(",\"notes\":[");
                 for (int j = 0; j < r.notes.size(); j++) {
-                    b.append(j == 0 ? "" : ",").append(json(r.notes.get(j)));
+                    b.append(j == 0 ? "" : ",").append(json(r.notes.get(j).text()));
                 }
                 b.append(']');
+                String sep = ",\"findings\":[";
+                for (Note n : r.notes) {
+                    if (!n.fields().isEmpty()) {
+                        b.append(sep).append('{');
+                        sep = ",";
+                        String comma = "";
+                        for (java.util.Map.Entry<String, Object> e : n.fields().entrySet()) {
+                            Object v = e.getValue();
+                            b.append(comma).append(json(e.getKey())).append(':')
+                                    .append(v instanceof String ? json((String) v) : String.valueOf(v));
+                            comma = ",";
+                        }
+                        b.append('}');
+                    }
+                }
+                if (!sep.startsWith(",\"")) {
+                    b.append(']');
+                }
             }
             b.append('}');
         }

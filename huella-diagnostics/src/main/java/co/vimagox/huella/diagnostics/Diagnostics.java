@@ -54,8 +54,19 @@ public final class Diagnostics implements AutoCloseable {
         private long stallMillis = 500;
         private boolean messages;
         private int collections = 10;
+        private long releaseMillis = 5000;
+        private boolean exceptionsFail = true;
+        private long maxStallMillis;
 
         private Options() {
+        }
+
+        boolean exceptionsFail() {
+            return exceptionsFail;
+        }
+
+        long maxStallMillis() {
+            return maxStallMillis;
         }
 
         /** How long the UI thread may be blocked before it is a stall. Default 500 ms. */
@@ -76,7 +87,31 @@ public final class Diagnostics implements AutoCloseable {
             return this;
         }
 
-        /** How many collections a leak check forces before it says a window is still reachable. Default 10. */
+        /**
+         * How long a leak check keeps trying, after its quick collections, before it says a thing is still
+         * reachable. Default 5 s.
+         */
+        public Options releaseMillis(long millis) {
+            this.releaseMillis = millis;
+            return this;
+        }
+
+        /**
+         * Whether an exception no one caught fails the step it happened in. Default yes: in a scripted run it is
+         * nearly always a bug. Off, for exploring: findings are notes only.
+         */
+        public Options exceptionsFail(boolean fail) {
+            this.exceptionsFail = fail;
+            return this;
+        }
+
+        /** A stall longer than this fails its step. Default none: stalls are notes only. */
+        public Options maxStallMillis(long millis) {
+            this.maxStallMillis = millis;
+            return this;
+        }
+
+        /** How many collections a leak check forces quickly, before it waits longer. Default 10. */
         public Options collections(int count) {
             if (count < 1) {
                 throw new IllegalArgumentException("at least one collection: " + count);
@@ -208,10 +243,15 @@ public final class Diagnostics implements AutoCloseable {
         return f.text(options.messages, hidden);
     }
 
+    /** A finding as fields, for tools and agents: as a report's JSON gives it. */
+    public Map<String, Object> fields(Finding f) {
+        return f.fields(options.messages, hidden);
+    }
+
     /**
      * Whether the window titled {@code title}, closed, or the thing {@linkplain #watch(Object, String) watched} by
-     * that name, has left memory: up to the options' number of collections,
-     * each after a pulse of the UI thread, {@value #COLLECTION_PAUSE} ms apart. By title, so nothing of the caller's
+     * that name, has left memory: the options' number of collections quickly, then more until the options' time is
+     * up. By title, so nothing of the caller's
      * holds it. Not on the UI thread's account: it answers later, from a thread of its own.
      */
     public CompletableFuture<Release> released(String title) {
@@ -397,66 +437,88 @@ public final class Diagnostics implements AutoCloseable {
         });
         String name = "window \"" + title + "\"";
         if (open) {
-            return new Release(Release.Status.STILL_OPEN, 0, name + " is still open");
+            return new Release(Release.Status.STILL_OPEN, title, true, 0, 0, name + " is still open");
         }
         if (named.isEmpty()) {
-            return new Release(Release.Status.NOT_FOLLOWED, 0, "no window titled \"" + title + "\" was seen"
+            return new Release(Release.Status.NOT_FOLLOWED, title, true, 0, 0, "no window titled \"" + title + "\" was seen"
                     + (allWindows() == null ? ": on JavaFX 8, give it to Diagnostics.watch(window)" : ""));
         }
-        long started = System.nanoTime();
-        int tries = collect(named);
-        if (tries > 0) {
-            return new Release(Release.Status.RELEASED, tries, name + " was released after " + tries
-                    + (tries == 1 ? " collection" : " collections"));
+        Collected c = collect(() -> {
+            for (Followed f : named) {
+                if (!f.gone()) {
+                    return false;
+                }
+            }
+            return true;
+        });
+        if (c.gone) {
+            return release(Release.Status.RELEASED, title, true, c, name + " was released after " + c);
         }
-        long seconds10 = (System.nanoTime() - started) / 100_000_000L;
-        int n = options.collections;
         if (platformKeepsWindows()) {
-            return new Release(Release.Status.NOT_CHECKED, n, "not checked: this platform keeps closed windows"
-                    + " (a window Huella showed and closed was still reachable too), as headless Monocle before"
-                    + " 21 does; check on the platform the app runs on");
+            return release(Release.Status.NOT_CHECKED, title, true, c, "not checked: this platform keeps closed"
+                    + " windows (a window Huella showed and closed was still reachable too), as headless Monocle"
+                    + " before 21 does; check on the platform the app runs on");
         }
-        return new Release(Release.Status.STILL_REACHABLE, n, stillReachable(name, title, seconds10));
+        return release(Release.Status.STILL_REACHABLE, title, true, c, stillReachable(name, title, c));
     }
 
-    private String stillReachable(String name, String title, long seconds10) {
-        return name + " is still reachable after " + options.collections + " collections over " + seconds10 / 10
-                + "." + seconds10 % 10 + " s. Something longer-lived points at it, most often a listener or a binding"
-                + " on an app-wide property, or a handler on another window: take them off when it closes. A heap"
-                + " dump shows what holds it: jcmd " + Pid.text() + " GC.heap_dump " + file(title) + ".hprof";
+    private String stillReachable(String name, String title, Collected c) {
+        return name + " is still reachable after " + c + ". Something longer-lived points at it, most often a"
+                + " listener or a binding on an app-wide property, or a handler on another window: take them off"
+                + " when it closes. A heap dump shows what holds it: jcmd " + Pid.text() + " GC.heap_dump "
+                + file(title) + ".hprof";
     }
 
     private Release checkThing(String name, WeakReference<Object> thing) throws Exception {
-        long started = System.nanoTime();
-        for (int i = 1; i <= options.collections; i++) {
-            onUi(() -> null);
-            System.gc();
-            Thread.sleep(COLLECTION_PAUSE);
-            if (thing.get() == null) {
-                return new Release(Release.Status.RELEASED, i, "\"" + name + "\" was released after " + i
-                        + (i == 1 ? " collection" : " collections"));
-            }
-        }
-        long seconds10 = (System.nanoTime() - started) / 100_000_000L;
-        return new Release(Release.Status.STILL_REACHABLE, options.collections,
-                stillReachable("\"" + name + "\"", name, seconds10));
+        Collected c = collect(() -> thing.get() == null);
+        String quoted = "\"" + name + "\"";
+        return c.gone ? release(Release.Status.RELEASED, name, false, c, quoted + " was released after " + c)
+                : release(Release.Status.STILL_REACHABLE, name, false, c, stillReachable(quoted, name, c));
     }
 
-    /** Forces collections until every handle is gone: the number it took, or 0 if they are not. */
-    private int collect(List<Followed> handles) throws Exception {
-        for (int i = 1; i <= options.collections; i++) {
+    private static Release release(Release.Status status, String name, boolean window, Collected c, String text) {
+        return new Release(status, name, window, c.count, c.millis, text);
+    }
+
+    /** What forcing collections came to: whether all went, how many collections, how long. */
+    static final class Collected {
+        final boolean gone;
+        final int count;
+        final long millis;
+
+        Collected(boolean gone, int count, long millis) {
+            this.gone = gone;
+            this.count = count;
+            this.millis = millis;
+        }
+
+        /** "1 collection", "6 collections", or with the time when it was long: "38 collections over 5.0 s". */
+        @Override
+        public String toString() {
+            String n = count + (count == 1 ? " collection" : " collections");
+            return millis < 1000 ? n : n + " over " + millis / 1000 + "." + millis % 1000 / 100 + " s";
+        }
+    }
+
+    /**
+     * Forces collections, each after a round trip to the UI thread, until {@code gone} says so: the options' number
+     * quickly, {@value #COLLECTION_PAUSE} ms apart, then more slowly until the options' time is up. Only a thing that
+     * stays pays for the wait.
+     */
+    private Collected collect(Callable<Boolean> gone) throws Exception {
+        long started = System.nanoTime();
+        for (int i = 1; ; i++) {
             onUi(() -> null);
             System.gc();
-            Thread.sleep(COLLECTION_PAUSE);
-            boolean all = true;
-            for (Followed f : handles) {
-                all &= f.gone();
+            Thread.sleep(i <= options.collections ? COLLECTION_PAUSE : COLLECTION_PAUSE * 2);
+            long millis = (System.nanoTime() - started) / 1_000_000L;
+            if (gone.call()) {
+                return new Collected(true, i, millis);
             }
-            if (all) {
-                return i;
+            if (i >= options.collections && millis >= options.releaseMillis) {
+                return new Collected(false, i, millis);
             }
         }
-        return 0;
     }
 
     /**
@@ -476,7 +538,7 @@ public final class Diagnostics implements AutoCloseable {
                 return new WeakReference<>(s);
             });
             Followed f = onUi(() -> new Followed(probe.get()));
-            platformKeepsWindows = collect(Collections.singletonList(f)) == 0;
+            platformKeepsWindows = !collect(f::gone).gone;
         }
         return platformKeepsWindows;
     }

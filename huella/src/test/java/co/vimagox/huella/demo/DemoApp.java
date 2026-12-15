@@ -113,13 +113,21 @@ public final class DemoApp extends Application {
             status.setText("Exporting");
             throw new IllegalStateException("no folder to export to");
         });
+        MenuItem refresh = new MenuItem("Refresh");
+        refresh.setOnAction(e -> {
+            status.setText("Refreshed");
+            // later, outside any handler: only the UI thread's uncaught-exception handler sees it
+            javafx.application.Platform.runLater(() -> {
+                throw new IllegalStateException("the list is gone");
+            });
+        });
         MenuItem recalculate = new MenuItem("Recalculate");
         recalculate.setOnAction(e -> recalculate());
         MenuItem settings = new MenuItem("Settings…");
         settings.setOnAction(e -> settings());
         MenuItem preferences = new MenuItem("Preferences…");
         preferences.setOnAction(e -> preferences());
-        return new Menu("Tools", null, export, recalculate, settings, preferences);
+        return new Menu("Tools", null, export, refresh, recalculate, settings, preferences);
     }
 
     private void recalculate() {

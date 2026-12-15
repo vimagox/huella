@@ -288,7 +288,8 @@ public final class Player {
         WeakReference<Window> lastWindow = new WeakReference<>(null);
         Robots robots;
         final List<Observer> observers = new ArrayList<>();
-        final List<String> notes = new ArrayList<>();
+        final List<Note> notes = new ArrayList<>();
+        boolean ending;
         CompletableFuture<Observer.Answer> answer;
 
         Run(Script script, Window main, Options options) {
@@ -336,7 +337,7 @@ public final class Player {
                     try {
                         o.started(script, main, Collections.unmodifiableMap(values));
                     } catch (RuntimeException e) {
-                        notes.add("an observer failed: " + e);
+                        notes.add(Note.of("an observer failed: " + e));
                     }
                 }
             }
@@ -368,7 +369,7 @@ public final class Player {
                 try {
                     o.before(index + 1, step);
                 } catch (RuntimeException e) {
-                    notes.add("an observer failed: " + e);
+                    notes.add(Note.of("an observer failed: " + e));
                 }
             }
             attempt();
@@ -385,6 +386,20 @@ public final class Player {
                 return !huellas(c);
             }
             return false;
+        }
+
+        /** The app's topmost frame, written as Java 8 writes it: no class loader or module before the class. */
+        static String appsFrame(Throwable e) {
+            for (StackTraceElement f : e.getStackTrace()) {
+                String c = f.getClassName();
+                if (!(c.startsWith("java.") || c.startsWith("javax.") || c.startsWith("jdk.") || c.startsWith("sun.")
+                        || c.startsWith("com.sun.") || c.startsWith("javafx.") || huellas(c))) {
+                    return c + "." + f.getMethodName() + "(" + (f.getFileName() == null ? "Unknown Source"
+                            : f.getLineNumber() >= 0 ? f.getFileName() + ":" + f.getLineNumber() : f.getFileName())
+                            + ")";
+                }
+            }
+            return "an unknown frame";
         }
 
         // Huella's own packages; another under co.vimagox.huella (a demo, a test) is an app.
@@ -406,11 +421,12 @@ public final class Player {
                 o = attempt(resolve(step));
             } catch (RuntimeException e) {
                 if (thrownByTheApp(e)) {
-                    // as with a person's click: the event was delivered, the app's handler threw, the UI thread's
-                    // uncaught-exception handler is told and the app goes on
+                    // as with a person's click, the UI thread's uncaught-exception handler is told, so the app and
+                    // diagnostics see it; the step fails, its message hidden as typed text is
                     Thread ui = Thread.currentThread();
                     ui.getUncaughtExceptionHandler().uncaughtException(ui, e);
-                    o = Outcome.DONE;
+                    o = Outcome.fail("the app's handler threw " + e.getClass().getName() + " (message hidden), at "
+                            + appsFrame(e));
                 } else if (e instanceof IllegalArgumentException || e instanceof IllegalStateException
                         || e instanceof UnsupportedOperationException) {
                     o = Outcome.fail(e.getMessage());
@@ -436,20 +452,72 @@ public final class Player {
         }
 
         void finish(Report.Status status) {
-            hideHighlight();
-            Step step = script.steps().get(index);
-            results.add(new Report.Result(index + 1, step, status, elapsed(), after(step, true)));
-            index++;
-            Platform.runLater(this::next);
+            end(status, null);
         }
 
-        List<String> after(Step step, boolean passed) {
-            List<String> all = new ArrayList<>(notes);
+        void fail(String reason) {
+            end(Report.Status.FAILED, reason);
+        }
+
+        // A step's outcome is written one turn of the UI thread later, so what it posted with runLater has run and
+        // observers see it as this step's.
+        void end(Report.Status status, String reason) {
+            if (ending) {
+                return;
+            }
+            ending = true;
+            hideHighlight();
+            long millis = elapsed();
+            Platform.runLater(() -> ended(status, reason, millis));
+        }
+
+        void ended(Report.Status outcome, String why, long millis) {
+            ending = false;
+            Report.Status status = outcome;
+            String reason = why;
+            Step step = script.steps().get(index);
+            List<Note> all = after(step, status != Report.Status.FAILED);
+            if (status != Report.Status.FAILED) {
+                for (Note n : all) {
+                    if (n.fails()) {
+                        status = Report.Status.FAILED;
+                        reason = n.text();
+                        break;
+                    }
+                }
+            }
+            results.add(new Report.Result(index + 1, step, status, millis, all));
+            if (status != Report.Status.FAILED) {
+                index++;
+                next();
+                return;
+            }
+            for (int i = index + 1; i < script.steps().size(); i++) {
+                Step rest = script.steps().get(i);
+                if (rest.kind() != Step.Kind.COMMENT) {
+                    results.add(new Report.Result(i + 1, rest, Report.Status.NOT_RUN, 0));
+                }
+            }
+            Image picture = null;
+            Window last = lastWindow.get();
+            Window w = last != null && last.isShowing() ? last : main;
+            if (w.getScene() != null && w.isShowing()) {
+                try {
+                    picture = w.getScene().snapshot(null);
+                } catch (RuntimeException e) {
+                    picture = null;
+                }
+            }
+            done(new Report(results, reason, picture));
+        }
+
+        List<Note> after(Step step, boolean passed) {
+            List<Note> all = new ArrayList<>(notes);
             for (Observer o : observers) {
                 try {
                     all.addAll(o.after(index + 1, step, passed));
                 } catch (RuntimeException e) {
-                    all.add("an observer failed: " + e);
+                    all.add(Note.of("an observer failed: " + e));
                 }
             }
             return all;
@@ -483,36 +551,16 @@ public final class Player {
             if (e != null || a == null) {
                 fail("the check failed: " + (e != null ? e : "no answer"));
             } else if (a.kind() == Observer.Answer.Kind.FAILS) {
+                if (!a.note().fields().isEmpty()) {
+                    notes.add(a.note());
+                }
                 fail(a.text());
             } else {
-                if (a.text() != null) {
-                    notes.add(a.text());
+                if (a.note() != null) {
+                    notes.add(a.note());
                 }
                 finish(a.kind() == Observer.Answer.Kind.HOLDS ? Report.Status.PASSED : Report.Status.NOT_CHECKED);
             }
-        }
-
-        void fail(String reason) {
-            hideHighlight();
-            Step step = script.steps().get(index);
-            results.add(new Report.Result(index + 1, step, Report.Status.FAILED, elapsed(), after(step, false)));
-            for (int i = index + 1; i < script.steps().size(); i++) {
-                Step rest = script.steps().get(i);
-                if (rest.kind() != Step.Kind.COMMENT) {
-                    results.add(new Report.Result(i + 1, rest, Report.Status.NOT_RUN, 0));
-                }
-            }
-            Image picture = null;
-            Window last = lastWindow.get();
-            Window w = last != null && last.isShowing() ? last : main;
-            if (w.getScene() != null && w.isShowing()) {
-                try {
-                    picture = w.getScene().snapshot(null);
-                } catch (RuntimeException e) {
-                    picture = null;
-                }
-            }
-            done(new Report(results, reason, picture));
         }
 
         void done(Report report) {

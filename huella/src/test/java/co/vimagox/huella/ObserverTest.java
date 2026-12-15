@@ -12,6 +12,8 @@ import org.testfx.util.WaitForAsyncUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -36,9 +38,9 @@ public class ObserverTest {
         }
 
         @Override
-        public List<String> after(int index, Step step, boolean passed) {
+        public List<Note> after(int index, Step step, boolean passed) {
             seen.add("after " + index + (passed ? " passed" : " failed"));
-            return Collections.singletonList("noted " + index);
+            return Collections.singletonList(Note.of("noted " + index));
         }
 
         @Override
@@ -78,7 +80,7 @@ public class ObserverTest {
                 stage, Player.options().observer(n));
         assertTrue(report.toString(), report.passed());
         assertEquals("[before 1, after 1 passed, before 2, after 2 passed]", n.seen.toString());
-        assertEquals(Collections.singletonList("noted 2"), report.results().get(1).notes());
+        assertEquals("[noted 2]", report.results().get(1).notes().toString());
         assertEquals("ok     1  set #name to \"Ana\"\n"
                 + "           noted 1\n"
                 + "ok     2  press button \"Save\" in \"Form\"\n"
@@ -116,6 +118,46 @@ public class ObserverTest {
         assertTrue(unchecked.toString(), unchecked.toString().endsWith("passed, 1 not checked\n"));
         assertTrue(unchecked.toJson(), unchecked.toJson().contains("\"notChecked\":1"));
         assertTrue(unchecked.toJson(), unchecked.toJson().contains("\"status\":\"not_checked\""));
+    }
+
+    @Test
+    public void aFailingNoteFailsAStepThatPassedAndFindingsGoInTheJson() throws Exception {
+        Observer failing = new Observer() {
+            @Override
+            public List<Note> after(int index, Step step, boolean passed) {
+                Map<String, Object> fields = new LinkedHashMap<>();
+                fields.put("kind", "exception");
+                fields.put("step", index);
+                return Collections.singletonList(index == 1 ? Note.failing("it broke", fields)
+                        : Note.of("fine", fields));
+            }
+        };
+        Report report = Player.play(ScriptFormat.read("set #name to \"Ana\"\nset #name to \"Luis\"\n"), stage,
+                Player.options().observer(failing));
+        assertEquals(1, report.failure().index());
+        assertEquals("it broke", report.reason());
+        assertEquals(Report.Status.NOT_RUN, report.results().get(1).status());
+        assertTrue(report.toJson(), report.toJson().contains("\"notes\":[\"it broke\"],\"findings\":[{\"kind\":"
+                + "\"exception\",\"step\":1}]}"));
+    }
+
+    @Test
+    public void anExceptionFromTheAppsHandlerFailsTheStepAndReachesTheUiThreadsHandler() throws Exception {
+        List<Throwable> told = new ArrayList<>();
+        Thread ui = WaitForAsyncUtils.asyncFx(Thread::currentThread).get();
+        Thread.UncaughtExceptionHandler before = ui.getUncaughtExceptionHandler();
+        ui.setUncaughtExceptionHandler((t, e) -> told.add(e));
+        try {
+            Report report = Player.play(ScriptFormat.read("press menu \"Tools › Export\"\n"), stage);
+            assertFalse(report.passed());
+            assertTrue(report.reason(), report.reason().matches("the app's handler threw"
+                    + " java\\.lang\\.IllegalStateException \\(message hidden\\), at"
+                    + " co\\.vimagox\\.huella\\.demo\\.DemoApp\\.lambda\\$tools\\$\\d+\\(DemoApp\\.java:\\d+\\)"));
+            assertEquals(1, told.size());
+            assertEquals("no folder to export to", told.get(0).getMessage());
+        } finally {
+            ui.setUncaughtExceptionHandler(before);
+        }
     }
 
     @Test

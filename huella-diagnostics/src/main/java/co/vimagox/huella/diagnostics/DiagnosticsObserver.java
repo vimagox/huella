@@ -1,5 +1,6 @@
 package co.vimagox.huella.diagnostics;
 
+import co.vimagox.huella.Note;
 import co.vimagox.huella.Observer;
 import co.vimagox.huella.Report;
 import co.vimagox.huella.Script;
@@ -9,6 +10,7 @@ import javafx.stage.Window;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -53,17 +55,27 @@ public final class DiagnosticsObserver implements Observer {
     }
 
     @Override
-    public List<String> after(int index, Step step, boolean passed) {
+    public List<Note> after(int index, Step step, boolean passed) {
         diagnostics.watchdog().stepEnds();
-        List<String> notes = new ArrayList<>();
+        Diagnostics.Options o = diagnostics.settings();
+        List<Note> notes = new ArrayList<>();
         for (Finding f : diagnostics.since(reported)) {
             String text = diagnostics.text(f);
-            notes.add(f.step() != 0 && f.step() != index ? text + " (in step " + f.step() + ")" : text);
+            if (f.step() != 0 && f.step() != index) {
+                text += " (in step " + f.step() + ")";
+            }
+            boolean fails = f.kind() == Finding.Kind.EXCEPTION ? o.exceptionsFail()
+                    : o.maxStallMillis() > 0 && f.millis() > o.maxStallMillis();
+            notes.add(fails ? Note.failing(text, diagnostics.fields(f)) : Note.of(text, diagnostics.fields(f)));
         }
         reported = diagnostics.count();
         int now = diagnostics.nodes();
         if (nodes >= 0 && now - nodes >= NODES_NOTED) {
-            notes.add("the open windows grew by " + (now - nodes) + " nodes, to " + now);
+            Map<String, Object> fields = new LinkedHashMap<>();
+            fields.put("kind", "nodes");
+            fields.put("added", now - nodes);
+            fields.put("total", now);
+            notes.add(Note.of("the open windows grew by " + (now - nodes) + " nodes, to " + now, fields));
         }
         nodes = now;
         return notes;
@@ -95,13 +107,14 @@ public final class DiagnosticsObserver implements Observer {
                     + " named by its title: " + target));
         }
         return diagnostics.released(target.text()).thenApply(r -> {
+            Note note = Note.of(r.toString(), r.fields());
             switch (r.status()) {
                 case RELEASED:
-                    return Answer.holds(r.toString());
+                    return Answer.holds(note);
                 case NOT_CHECKED:
-                    return Answer.notChecked(r.toString());
+                    return Answer.notChecked(note);
                 default:
-                    return Answer.fails(r.toString());
+                    return Answer.fails(note);
             }
         });
     }

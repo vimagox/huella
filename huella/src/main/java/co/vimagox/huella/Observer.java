@@ -30,8 +30,11 @@ public interface Observer {
     default void before(int index, Step step) {
     }
 
-    /** After it ran, passed or not: notes to attach to its result. */
-    default List<String> after(int index, Step step, boolean passed) {
+    /**
+     * After it ran, passed or not, one turn of the UI thread later (so what the step posted with {@code runLater} has
+     * run): notes to attach to its result. A {@linkplain Note#failing failing} note fails a step that passed.
+     */
+    default List<Note> after(int index, Step step, boolean passed) {
         return Collections.emptyList();
     }
 
@@ -61,26 +64,39 @@ public interface Observer {
         }
 
         private final Kind kind;
-        private final String text;
+        private final Note note;
 
-        private Answer(Kind kind, String text) {
+        private Answer(Kind kind, Note note) {
             this.kind = kind;
-            this.text = text;
+            this.note = note;
         }
 
         /** It holds; {@code note}, if not null, goes on the step's result. */
         public static Answer holds(String note) {
+            return new Answer(Kind.HOLDS, note == null ? null : Note.of(note));
+        }
+
+        public static Answer holds(Note note) {
             return new Answer(Kind.HOLDS, note);
         }
 
         /** It does not hold: the step fails with {@code reason}. */
         public static Answer fails(String reason) {
-            return new Answer(Kind.FAILS, Objects.requireNonNull(reason));
+            return new Answer(Kind.FAILS, Note.of(Objects.requireNonNull(reason)));
+        }
+
+        /** It does not hold: the step fails with the note's text, and the note goes on the step's result. */
+        public static Answer fails(Note note) {
+            return new Answer(Kind.FAILS, Objects.requireNonNull(note));
         }
 
         /** It cannot be told here: the step is not checked, does not fail the run, and says why. */
         public static Answer notChecked(String reason) {
-            return new Answer(Kind.NOT_CHECKED, Objects.requireNonNull(reason));
+            return new Answer(Kind.NOT_CHECKED, Note.of(Objects.requireNonNull(reason)));
+        }
+
+        public static Answer notChecked(Note note) {
+            return new Answer(Kind.NOT_CHECKED, Objects.requireNonNull(note));
         }
 
         public Kind kind() {
@@ -88,8 +104,13 @@ public interface Observer {
         }
 
         /** The note, the reason it failed, or why it was not checked; null for a bare holds. */
+        public Note note() {
+            return note;
+        }
+
+        /** The note's text, or null. */
         public String text() {
-            return text;
+            return note == null ? null : note.text();
         }
     }
 }

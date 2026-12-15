@@ -54,9 +54,10 @@ its bug report. Neither is built now.
   deepest frame outside the JDK, JavaFX and Huella is the app's; a stack of only JavaFX is layout, CSS or rendering,
   reported as such; a stack whose deepest frames are Huella's own is the player's, and is not reported as the app's.
 - **Leaks**: `released(title)` checks a closed window by its title, so nothing of the caller's holds it; diagnostics
-  hold the window and its last scene by weak references only. Up to 10 times: a round trip to the UI thread,
-  `System.gc()`, 100 ms. Never a verdict: "window "Settings" was released after 6 collections", or "window
-  "Preferences" is still reachable after 10 collections over 1.1 s. Something longer-lived points at it, most often a
+  hold the window and its last scene by weak references only. 10 quick collections (a round trip to the UI thread,
+  `System.gc()`, 100 ms); if it stays, more, 200 ms apart, until 5 s are up (`releaseMillis`): only what stays pays
+  for the wait. Never a verdict: "window "Settings" was released after 6 collections", or "window "Preferences" is
+  still reachable after 32 collections over 5.0 s. Something longer-lived points at it, most often a
   listener or a binding on an app-wide property, or a handler on another window: take them off when it closes. A heap
   dump shows what holds it: jcmd PID GC.heap_dump preferences.hprof". It cannot name the holder: listener lists are not
   public API, and it does not walk the heap.
@@ -74,9 +75,18 @@ its bug report. Neither is built now.
   holds, fails, or not checked (`Report.Status.NOT_CHECKED`, counted apart, not a failure). The core names no class of
   diagnostics: it finds an `Observer` that answers the state with `ServiceLoader`, only for a script that needs one.
   With none, the step fails, saying huella-diagnostics provides it.
-- An exception thrown by the app's own handler while the player acts by meaning goes to the UI thread's
-  uncaught-exception handler, as a person's click would send it, and the step's action counts as delivered. Before,
-  the step failed with the exception's message, which may hold typed text. The player's own errors still fail the step.
+- An exception thrown by the app's own handler while the player acts by meaning fails the step, with or without
+  diagnostics, as in 0.1.0; it now also goes to the UI thread's uncaught-exception handler, as a person's click would
+  send it, so the app and diagnostics see it. The reason gives its class and the app's frame, the message hidden
+  (before, the message was the reason, and may hold typed text).
+- With diagnostics, an exception no one caught fails the step it happened in, wherever it came from (`runLater`, a
+  listener, a thread, a watched task); `exceptionsFail(false)` makes findings notes only, for exploring. Stalls are
+  notes unless `maxStallMillis` is given. Leaks fail only through `is released`. By robot follows the same rules.
+- A step's outcome is written one turn of the UI thread after it ends, so what it posted with `runLater` has run and
+  is its own.
+- Observers attach `Note`s: a sentence for people, the same as fields for tools (`findings` per step in the JSON:
+  `{"kind":"exception","where","class","frame"}`, `{"kind":"stall","millis","owner","frame"}`,
+  `{"kind":"leak","window","status","collections","millis"}`), and a note may fail its step.
 - The player holds the last window it acted in weakly, so it is not what keeps a closed window.
 - Diagnostics in a run: `Player.options().observer(diagnostics.observer())`; `huella run --diagnostics`;
   MCP `run_script` with `diagnostics: true`; the agent's option `diagnostics`.
