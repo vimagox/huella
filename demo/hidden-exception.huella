@@ -1,0 +1,4 @@
+# The demo's Refresh throws later, from runLater, where no handler of the app's sees it: without --diagnostics the
+# run passes; with it, step 1 fails with the exception's class and the app's frame.
+press menu "Tools › Refresh"
+expect #status shows "Refreshed"

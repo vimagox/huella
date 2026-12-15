@@ -1,0 +1,3 @@
+# The demo's Recalculate blocks the UI thread for 800 ms: with --diagnostics, a stall noted on step 1.
+press menu "Tools › Recalculate"
+expect #status shows "Recalculated"

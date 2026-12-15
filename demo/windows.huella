@@ -1,0 +1,8 @@
+# Settings listens to an app-wide setting through a weak listener and is released once closed; Preferences listens
+# strongly and stays in memory. Needs --diagnostics, which answers "is released".
+press menu "Tools › Settings…"
+press "Close" in "Settings"
+expect window "Settings" is released
+press menu "Tools › Preferences…"
+press "Close" in "Preferences"
+expect window "Preferences" is released

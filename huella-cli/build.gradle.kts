@@ -49,3 +49,26 @@ tasks.test {
     // The app's JVM gets the tests' classpath: Huella, JavaFX on 11+, Monocle, and the test apps.
     systemProperty("huella.test.classpath", sourceSets["test"].runtimeClasspath.asPath)
 }
+
+// The command line against the demo app, from the repository's folder, so its demo/*.huella scripts are at hand:
+//   ./gradlew :huella-cli:demo --args="run demo/hidden-exception.huella --diagnostics"
+// Each run starts the demo in a JVM of its own, in a window, unless --args asks for --headless.
+tasks.register<JavaExec>("demo") {
+    group = "application"
+    description = "Runs the command line against the demo app; give its command and options with --args."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("co.vimagox.huella.cli.Main")
+    javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
+    workingDir = rootProject.projectDir
+    // the command line's exit code says whether the runs passed; the task reports it rather than failing the build
+    isIgnoreExitValue = true
+    val demoClasspath = rootProject.project(":huella").the<SourceSetContainer>()["test"].runtimeClasspath
+    inputs.files(demoClasspath)
+    argumentProviders.add(CommandLineArgumentProvider {
+        val app = mutableListOf("--app", "co.vimagox.huella.demo.DemoApp", "--classpath", demoClasspath.asPath)
+        if ((findProperty("huella.java") as String? ?: "8").toInt() >= 24) {
+            app += listOf("--jvm-arg", "--enable-native-access=ALL-UNNAMED")
+        }
+        app
+    })
+}
