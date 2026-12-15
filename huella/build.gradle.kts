@@ -5,12 +5,12 @@ plugins {
 
 description = "Huella: records and replays what a person does in a JavaFX app, as readable steps."
 
-// The demo app of the tests, in a window: ./gradlew :huella:demo
+// The demo app of the tests, in a window, with the recording bar on Shortcut+Shift+R: ./gradlew :huella:demo
 tasks.register<JavaExec>("demo") {
     group = "application"
-    description = "Shows the demo app the tests drive."
+    description = "Shows the demo app the tests drive, with Huella's recording bar on Shortcut+Shift+R."
     classpath = sourceSets["test"].runtimeClasspath
-    mainClass.set("co.vimagox.huella.demo.DemoApp")
+    mainClass.set("co.vimagox.huella.demo.Demo")
     javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
 }
 

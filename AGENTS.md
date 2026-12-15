@@ -22,9 +22,9 @@ the layers, the names) and `PLAN.md` (what comes when) before writing code.
 ## Build
 
 ```sh
-./gradlew build                     # Java 8 (a JDK 8 that bundles JavaFX), tests headless (Monocle)
+./gradlew build                     # Java 8: a JDK 8 that bundles JavaFX must be installed (one downloaded has none)
 ./gradlew build -Phuella.java=17    # or 21, 25: OpenJFX from Maven Central
-./gradlew :huella:demo              # the demo app the tests drive, in a window
+./gradlew :huella:demo -Phuella.java=21   # the demo app the tests drive, with the recording bar on Shortcut+Shift+R
 ./gradlew :huella-cli:allJar        # the command line and MCP server, with the core, in one jar
 ./gradlew :huella-attach:jar        # the -javaagent, with the core, the control and the command line inside
 ./gradlew publishLocal -Pversion=0.1.0      # a release candidate in Maven local, unsigned (RELEASING.md)

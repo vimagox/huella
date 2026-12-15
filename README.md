@@ -58,6 +58,9 @@ short script, form.huella, that fills in the demo's form, presses its Save and e
 was saved. Play it in the running app with `huella run form.huella --attach` and tell me which steps passed.
 ```
 
+From the clone, `./gradlew :huella:demo -Phuella.java=21` builds Huella from its sources and opens the same demo with
+the recording bar on the same keys, as an app that includes Huella puts it.
+
 Next, [Getting started](docs/getting-started.md) puts Huella in your own app.
 
 ## Beside other tools
