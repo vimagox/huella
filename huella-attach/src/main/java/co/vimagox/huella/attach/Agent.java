@@ -3,6 +3,7 @@ package co.vimagox.huella.attach;
 import co.vimagox.huella.control.Control;
 import co.vimagox.huella.control.Session;
 import co.vimagox.huella.Recorder;
+import co.vimagox.huella.diagnostics.Diagnostics;
 import co.vimagox.huella.ui.RecordingBar;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
@@ -29,7 +30,10 @@ import java.util.Map;
  *   <li>{@code shortcut=Shortcut+Shift+R}: the keys that show and close the bar (this by default);</li>
  *   <li>{@code bar=off}: no shortcut, no bar;</li>
  *   <li>{@code control}: a connection on this machine only, found through a file for this user alone;</li>
- *   <li>{@code folder=PATH}: where that file goes ({@code ~/.huella/attach} by default).</li>
+ *   <li>{@code folder=PATH}: where that file goes ({@code ~/.huella/attach} by default);</li>
+ *   <li>{@code diagnostics}: notes for the app's whole life what no one sees (exceptions no one caught, the UI
+ *   thread blocked), on the steps of each run through the control and in the bar's bug report;
+ *   {@code diagnostics=messages} shows exceptions' messages too, which may hold typed text.</li>
  * </ul>
  * JavaFX 9 or later: JavaFX 8 has no list of its windows to find them by.
  */
@@ -47,6 +51,9 @@ public final class Agent {
     private ObservableList<Window> windows;
     private ListChangeListener<Window> listener;
     private Control server;
+    private final String diagnosticsOption;
+    private Diagnostics diagnostics;
+    private Runnable unobserve;
 
     private Agent(String options, PrintStream log) {
         this.log = log;
@@ -54,6 +61,7 @@ public final class Agent {
         boolean bar = true;
         boolean ctl = false;
         Path dir = null;
+        String diag = null;
         for (String option : options == null ? new String[0] : options.split(",")) {
             String o = option.trim();
             if (o.isEmpty()) {
@@ -75,14 +83,22 @@ public final class Agent {
                 case "folder":
                     dir = Paths.get(value);
                     break;
+                case "diagnostics":
+                    if (value != null && !"messages".equals(value) && !"on".equals(value) && !"off".equals(value)) {
+                        throw new IllegalArgumentException("diagnostics takes nothing, on, off or messages: " + value);
+                    }
+                    diag = "off".equals(value) ? null : value == null ? "on" : value;
+                    break;
                 default:
                     throw new IllegalArgumentException("no option " + name
-                            + "; the options are shortcut=KEYS, bar=off, control, folder=PATH");
+                            + "; the options are shortcut=KEYS, bar=off, control, folder=PATH,"
+                            + " diagnostics[=messages]");
             }
         }
         this.shortcut = bar ? KeyCombination.valueOf(keys) : null;
         this.control = ctl;
         this.folder = dir;
+        this.diagnosticsOption = diag;
     }
 
     /** Called by the JVM before the app's {@code main}, for {@code -javaagent}. */
@@ -137,6 +153,11 @@ public final class Agent {
         if (stopped) {
             return;
         }
+        if (diagnosticsOption != null) {
+            diagnostics = Diagnostics.start(Diagnostics.options().messages("messages".equals(diagnosticsOption)));
+            unobserve = RecordingBar.observe(diagnostics.observer());
+            log.println("huella-attach: diagnostics on");
+        }
         if (shortcut != null) {
             windows = Session.allWindows();
             listener = c -> {
@@ -155,7 +176,7 @@ public final class Agent {
         if (control) {
             Thread t = new Thread(() -> {
                 try {
-                    server = Control.start(null, folder, log);
+                    server = Control.start(null, folder, log).diagnostics(diagnostics);
                 } catch (IOException e) {
                     log.println("huella-attach: no control: " + e.getMessage());
                 }
@@ -195,6 +216,12 @@ public final class Agent {
         }
         if (server != null) {
             server.close();
+        }
+        if (unobserve != null) {
+            unobserve.run();
+        }
+        if (diagnostics != null) {
+            diagnostics.close();
         }
     }
 }

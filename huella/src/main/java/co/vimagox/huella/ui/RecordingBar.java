@@ -1,5 +1,7 @@
 package co.vimagox.huella.ui;
 
+import co.vimagox.huella.Note;
+import co.vimagox.huella.Observer;
 import co.vimagox.huella.Player;
 import co.vimagox.huella.Recorder;
 import co.vimagox.huella.Report;
@@ -36,6 +38,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
 
@@ -61,6 +65,11 @@ public final class RecordingBar {
     private final ListView<Step> steps = new ListView<>();
     private final Label status = new Label("Not recording");
     private Recorder recorder;
+    // what observers noted while the person recorded, by step (0: before the first)
+    private final Map<Integer, List<Note>> findings = new TreeMap<>();
+    private int observed;
+    private int hiddenSeen;
+    private static final List<Observer> OBSERVERS = new CopyOnWriteArrayList<>();
 
     private RecordingBar(Window app) {
         this.app = app;
@@ -153,6 +162,17 @@ public final class RecordingBar {
         };
     }
 
+    /**
+     * Lets {@code observer} see what the person records in every bar, as it sees a replay: {@code before} as each
+     * step is recorded (0 and no step when recording starts), {@code after} when the next comes or recording stops.
+     * Its notes go in the bug report the bar saves, and it sees the bar's replays too. Diagnostics, for one. Returns
+     * what takes it off again.
+     */
+    public static Runnable observe(Observer observer) {
+        OBSERVERS.add(Objects.requireNonNull(observer));
+        return () -> OBSERVERS.remove(observer);
+    }
+
     /** Starts recording, or goes on recording after a stop; the steps so far stay. */
     public void record() {
         if (recorder == null) {
@@ -160,23 +180,83 @@ public final class RecordingBar {
             recorder.steps().addListener((javafx.collections.ListChangeListener<Step>) c -> {
                 refresh();
                 steps.scrollTo(steps.getItems().size() - 1);
+                recorded();
             });
             steps.setItems(recorder.steps());
+            observed = 0;
+            hiddenSeen = 0;
         }
         recorder.attach(app);
         record.setSelected(true);
         status.setText("Recording");
+        for (Observer o : OBSERVERS) {
+            try {
+                o.started(recorder.script(), app, recorder.hiddenValues());
+                o.before(observed, observed == 0 ? null : recorder.steps().get(observed - 1));
+            } catch (RuntimeException e) {
+                note(observed, Note.of("an observer failed: " + e));
+            }
+        }
         refresh();
+    }
+
+    // A step was recorded: what the one before caused is noted, and the new one is watched.
+    private void recorded() {
+        int size = recorder.steps().size();
+        if (size <= observed || !record.isSelected()) {
+            return;
+        }
+        boolean moreHidden = recorder.hiddenValues().size() != hiddenSeen;
+        hiddenSeen = recorder.hiddenValues().size();
+        for (Observer o : OBSERVERS) {
+            try {
+                for (Note n : o.after(observed, observed == 0 ? null : recorder.steps().get(observed - 1), true)) {
+                    note(observed, n);
+                }
+                if (moreHidden) {
+                    // so typed text hidden from the script stays out of the notes too
+                    o.started(recorder.script(), app, recorder.hiddenValues());
+                }
+                o.before(size, recorder.steps().get(size - 1));
+            } catch (RuntimeException e) {
+                note(observed, Note.of("an observer failed: " + e));
+            }
+        }
+        observed = size;
+    }
+
+    private void note(int step, Note n) {
+        findings.computeIfAbsent(step, k -> new ArrayList<>()).add(n);
     }
 
     /** Stops recording; the steps stay. */
     public void stop() {
         if (recorder != null && record.isSelected()) {
             recorder.stop();
-            status.setText(recorder.steps().size() + " steps");
+            for (Observer o : OBSERVERS) {
+                try {
+                    for (Note n : o.after(observed, observed == 0 ? null : recorder.steps().get(observed - 1),
+                            true)) {
+                        note(observed, n);
+                    }
+                } catch (RuntimeException e) {
+                    note(observed, Note.of("an observer failed: " + e));
+                }
+            }
+            int found = 0;
+            for (List<Note> notes : findings.values()) {
+                found += notes.size();
+            }
+            status.setText(recorder.steps().size() + " steps" + (found == 0 ? ""
+                    : ", " + found + (found == 1 ? " finding" : " findings")));
         }
         record.setSelected(false);
         refresh();
+    }
+
+    /** What observers noted while the person recorded, by step from 1 (0: before the first step). */
+    public Map<Integer, List<Note>> findings() {
+        return java.util.Collections.unmodifiableMap(findings);
     }
 
     /** Plays the steps so far in the app's window, with the hidden texts' values; the bar shows how it went. */
@@ -187,8 +267,11 @@ public final class RecordingBar {
         }
         status.setText("Playing");
         play.setDisable(true);
-        CompletableFuture<Report> report = Player.start(recorder.script(), app,
-                Player.options().variables(recorder.hiddenValues()));
+        Player.Options options = Player.options().variables(recorder.hiddenValues());
+        for (Observer o : OBSERVERS) {
+            options.observer(o);
+        }
+        CompletableFuture<Report> report = Player.start(recorder.script(), app, options);
         report.whenComplete((r, error) -> javafx.application.Platform.runLater(() -> {
             status.setText(error != null ? "Failed: " + error.getMessage()
                     : r.passed() ? "Played: every step passed" : "Failed at step " + r.failure().index() + ": "
@@ -201,7 +284,8 @@ public final class RecordingBar {
     /**
      * Saves the script to {@code file}. The hidden texts' values, if any, go to a file of their own beside it
      * ({@code name.values.csv}: a table with one row, which a replay takes), so the person chooses whether to send it.
-     * Secrets are never saved. Returns the files written.
+     * What observers noted while recording, if anything, goes to a third ({@code name.findings.txt}), each note under
+     * the step it followed. Secrets are never saved. Returns the files written.
      */
     public List<Path> save(Path file) throws IOException {
         List<Path> written = new ArrayList<>();
@@ -221,6 +305,11 @@ public final class RecordingBar {
             Files.write(values, (head + "\r\n" + row + "\r\n").getBytes(StandardCharsets.UTF_8));
             written.add(values);
         }
+        if (!findings.isEmpty()) {
+            Path found = findingsFile(file);
+            Files.write(found, findingsText().getBytes(StandardCharsets.UTF_8));
+            written.add(found);
+        }
         status.setText("Saved " + file.getFileName());
         return written;
     }
@@ -234,6 +323,8 @@ public final class RecordingBar {
     public void clear() {
         stop();
         recorder = null;
+        findings.clear();
+        observed = 0;
         steps.setItems(FXCollections.<Step>observableArrayList());
         status.setText("Not recording");
         refresh();
@@ -273,6 +364,25 @@ public final class RecordingBar {
         play.setDisable(!has || record.isSelected());
         save.setDisable(!has);
         clear.setDisable(recorder == null);
+    }
+
+    String findingsText() {
+        StringBuilder b = new StringBuilder("Found while recording, each under the step it followed.\n");
+        for (Map.Entry<Integer, List<Note>> e : findings.entrySet()) {
+            int i = e.getKey();
+            b.append('\n').append(i == 0 ? "before the first step" : "step " + i + ": "
+                    + ScriptFormat.write(recorder.steps().get(i - 1))).append('\n');
+            for (Note n : e.getValue()) {
+                b.append("  ").append(n.text().replace("\n", "\n  ")).append('\n');
+            }
+        }
+        return b.toString();
+    }
+
+    static Path findingsFile(Path script) {
+        String name = script.getFileName().toString();
+        int dot = name.lastIndexOf('.');
+        return script.resolveSibling((dot > 0 ? name.substring(0, dot) : name) + ".findings.txt");
     }
 
     static Path valuesFile(Path script) {

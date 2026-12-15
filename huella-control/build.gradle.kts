@@ -8,4 +8,6 @@ description = "Huella's control: lets huella --attach run scripts in a running J
 
 dependencies {
     implementation(project(":huella"))
+    // a play may ask for them; off until asked, they cost an app nothing
+    implementation(project(":huella-diagnostics"))
 }

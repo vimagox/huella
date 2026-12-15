@@ -1,6 +1,7 @@
 package co.vimagox.huella.control;
 
 import co.vimagox.huella.Player;
+import co.vimagox.huella.diagnostics.Diagnostics;
 import co.vimagox.huella.Recorder;
 import co.vimagox.huella.Report;
 import co.vimagox.huella.Script;
@@ -26,7 +27,8 @@ import java.util.function.Supplier;
 
 /**
  * Huella inside a running app, answering requests: one JSON object in, one out. The requests are {@code windows},
- * {@code targets}, {@code play} (a script's text, {@code variables}, {@code robot}, {@code timeout}), {@code record}
+ * {@code targets}, {@code play} (a script's text, {@code variables}, {@code robot}, {@code timeout}, {@code diagnostics}: true or
+ * {@code "messages"}), {@code record}
  * ({@code hideText}), {@code stop} and {@code quit}; an answer with {@code error} says why one failed. The command
  * line's host serves it on standard input and output, {@link Control} on a local connection. Call it off the UI
  * thread.
@@ -37,6 +39,7 @@ public final class Session {
     private Window main;
     private Recorder recorder;
     private volatile boolean quit;
+    private volatile Diagnostics diagnostics;
 
     /** {@code first} gives the window to play in when there is none yet or the last one closed; on the UI thread. */
     public Session(Supplier<Window> first) {
@@ -88,6 +91,14 @@ public final class Session {
     /** What to say when the app is ready: its windows. */
     public String ready() throws Exception {
         return Json.write(Json.object("ready", true, "windows", fx(this::titles)));
+    }
+
+    /**
+     * Diagnostics kept on for the app's life (the agent's {@code diagnostics}): every play notes their findings.
+     * Null: a play has them only when it asks.
+     */
+    public void diagnostics(Diagnostics always) {
+        this.diagnostics = always;
     }
 
     /** The window scripts play in from now on. */
@@ -151,7 +162,25 @@ public final class Session {
         if (request.get("timeout") instanceof Number) {
             options.timeout(((Number) request.get("timeout")).longValue());
         }
-        Report report = Player.play(script, window, options);
+        Object asked = request.get("diagnostics");
+        Diagnostics own = null;
+        Diagnostics always = diagnostics;
+        if (always != null) {
+            options.observer(always.observer());
+        } else if (Boolean.TRUE.equals(asked) || "messages".equals(asked)) {
+            own = Diagnostics.start(Diagnostics.options().messages("messages".equals(asked)));
+            options.observer(own.observer());
+        } else if (asked != null && !Boolean.FALSE.equals(asked)) {
+            throw new IllegalArgumentException("diagnostics is true, false or \"messages\": " + asked);
+        }
+        Report report;
+        try {
+            report = Player.play(script, window, options);
+        } finally {
+            if (own != null) {
+                own.close();
+            }
+        }
         Map<String, Object> answer = Json.object("passed", report.passed(), "text", report.toString(),
                 "report", new Json.Raw(report.toJson()));
         if (!report.passed() && report.picture() != null) {

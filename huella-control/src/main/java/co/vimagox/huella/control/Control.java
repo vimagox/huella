@@ -81,6 +81,12 @@ public final class Control {
         log.println("huella: huella --attach " + pid() + " reaches this app (from this machine only)");
         return control;
     }
+    /** Keeps diagnostics on for every play through this control: the agent's {@code diagnostics}. Null: off. */
+    public Control diagnostics(co.vimagox.huella.diagnostics.Diagnostics always) {
+        session.diagnostics(always);
+        return this;
+    }
+
 
     /** The file that says how to reach this app. */
     public Path file() {

@@ -83,6 +83,7 @@ design note in `design/`.
 - The core's one hook (`Player.Observer`, notes on a step's result) and the step `expect window "X" is released`.
 - An API that works without a recording (`Diagnostics.start`, `watch`, `findings`, `released`), for Abanico and apps.
 - In reports' text and JSON, `huella run --diagnostics`, the MCP server and the agent's `diagnostics` option.
+- The recording bar's bug report with what was found while recording.
 - Not on the site or in the README until it is released.
 
 ## Later, maybe

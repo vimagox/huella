@@ -162,7 +162,12 @@ final class Mcp {
                         "additionalProperties", Json.object("type", "string")),
                 "fresh", prop("boolean", "Start a fresh app first, so the script begins where the app starts"),
                 "by_robot", prop("boolean", "Act with the real pointer and keys (JavaFX 11+)"),
-                "timeout_ms", prop("integer", "How long each step waits for its target (default 5000)")),
+                "timeout_ms", prop("integer", "How long each step waits for its target (default 5000)"),
+                "diagnostics", prop("boolean", "Note on each step what no one sees: exceptions no one caught (they"
+                        + " fail the run), the UI thread blocked; and answer expect window \"X\" is released. Each step"
+                        + " then has findings, as fields, in the JSON report"),
+                "show_messages", prop("boolean", "With diagnostics, show exceptions' messages, which may hold typed"
+                        + " text")),
                 "script"));
         tools.add(tool("check_script", "Reads a script without running it: its steps and variables, or the line "
                 + "and column of an error.", Json.object("script", prop("string", "The script's text")), "script"));
@@ -263,6 +268,9 @@ final class Mcp {
                 "robot", Boolean.TRUE.equals(args.get("by_robot")));
         if (args.get("timeout_ms") instanceof Number) {
             request.put("timeout", args.get("timeout_ms"));
+        }
+        if (Boolean.TRUE.equals(args.get("diagnostics"))) {
+            request.put("diagnostics", Boolean.TRUE.equals(args.get("show_messages")) ? "messages" : true);
         }
         Map<String, Object> answer = app().call(request);
         boolean passed = Boolean.TRUE.equals(answer.get("passed"));

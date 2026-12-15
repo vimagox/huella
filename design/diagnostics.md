@@ -1,7 +1,7 @@
 # Diagnostics: what a step caused that a person does not see
 
-Status: spiked on Java 8, 17, 21 and 25; the core's hook, the module and its tests built. The command line, MCP, the
-agent's option and the bug report come next. Not released, and not on the site or in the README until it is.
+Status: built for 0.2.0, on Java 8, 17, 21 and 25: the module, the core's hook, the command line, MCP, the agent's
+option and the bar's bug report. Not released, and not on the site or in the README until it is.
 
 `huella-diagnostics` is an optional module. While a script plays, it notes what the app did that no one sees: an
 exception that went nowhere, the UI thread blocked, a window still in memory after it closed. Each note is attached to
@@ -88,8 +88,16 @@ its bug report. Neither is built now.
   `{"kind":"exception","where","class","frame"}`, `{"kind":"stall","millis","owner","frame"}`,
   `{"kind":"leak","window","status","collections","millis"}`), and a note may fail its step.
 - The player holds the last window it acted in weakly, so it is not what keeps a closed window.
-- Diagnostics in a run: `Player.options().observer(diagnostics.observer())`; `huella run --diagnostics`;
-  MCP `run_script` with `diagnostics: true`; the agent's option `diagnostics`.
+- Diagnostics in a run: `Player.options().observer(diagnostics.observer())`; `huella run --diagnostics[=messages]`
+  (a run that passed shows its findings too); MCP `run_script` with `diagnostics` and `show_messages`; a control play
+  request with `diagnostics: true | "messages"`. The control depends on huella-diagnostics, and the command line's
+  all-in-one jar and the agent's jar carry it: unused, it costs nothing.
+- The agent's `diagnostics[=messages]` keeps them on for the app's life: every run through its control has them, and
+  the recording bar's bug report gets the findings.
+- The bar's bug report: `RecordingBar.observe(observer)` lets an observer see recordings as it sees replays (`before`
+  as each step is recorded, 0 and no step when recording starts; `after` when the next comes or recording stops). Its
+  notes are saved beside the script as `NAME.findings.txt`, each under the step it followed; the person chooses
+  whether to send it, as with the values file.
 - A run's notes per step: the exceptions and stalls that happened while it ran (a stall still going on when the step
   ends is reported then), and a step that adds 1000 nodes or more to the open windows. An exception's frames: the top
   one and the app's, each run of the JDK's and JavaFX's folded into one line.
@@ -112,8 +120,23 @@ is sent anywhere; the findings stay in the report, which the app or the person k
   of it (21, 25); on 17 the tests see "not checked"; on 8 the window tests are skipped (no list of windows). Released
   and kept windows were checked by hand on macOS with 8 and 17.
 
+## Start-up
+
+Fresh launches of the demo on macOS's own platform, a script acting from the first window (three on Java 21, two on 8):
+no stall at 500 ms in the first steps. The default stays 500 ms.
+
+## When a window is still reachable (for the docs, at release)
+
+The usual holders: a listener or binding on a longer-lived observable, a handler on an owner window or scene, a
+running animation or timer, a thread or executor, a static collection. Take listeners off when the window closes.
+A window that listens through a weak listener (`WeakChangeListener`) was released as a plain one on every version
+tried; the javadoc does not say when a collected weak listener's wrapper leaves the observable's list. Newer JavaFX
+has explicit ways, confirmed in the javadoc: `ObservableValue.map`, `flatMap`, `orElse` (19), `when(condition)` (20:
+observe only while, say, the window shows), `javafx.util.Subscription` with `subscribe` (21: an object that takes the
+listener off, combinable with `and` and `combine`). On 8 and 17, an app keeps its own list and removes it on close.
+
 ## Not now
 
 - A failed `Task` the app does not hand over, exceptions swallowed by executors or the app's own catch.
 - Why something leaks (the heap's paths), CPU profiles, allocation: VisualVM and JFR.
-- Integration in Abanico and Cimiento; the recording bar's bug report with findings.
+- Integration in Abanico and Cimiento.

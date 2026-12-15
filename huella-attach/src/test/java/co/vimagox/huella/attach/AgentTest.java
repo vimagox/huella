@@ -199,6 +199,41 @@ public class AgentTest {
         agent = null;
     }
 
+    @Test
+    public void withDiagnosticsEveryRunNotesWhatNoOneSees() throws Exception {
+        Assume.assumeFalse(javafx8());
+        Path folder = Files.createTempDirectory("huella-attach");
+        // the demo's exceptions are expected here: TestFX's own handler is told of them too
+        WaitForAsyncUtils.autoCheckException = false;
+        try {
+            stage = fx(() -> {
+                Stage s = new Stage();
+                s.setTitle("Huella demo");
+                s.setScene(new Scene(new co.vimagox.huella.demo.DemoApp().build(), 720, 560));
+                s.show();
+                return s;
+            });
+            agent = Agent.start("bar=off,control,diagnostics,folder=" + folder, logStream());
+            until("the control to open", () -> agent.control() != null);
+            assertTrue(log(), log().contains("huella-attach: diagnostics on"));
+            Path script = folder.resolve("refresh.huella");
+            Files.write(script, "press menu \"Tools › Refresh\"\n".getBytes(StandardCharsets.UTF_8));
+            String[] out = huella("run", script.toString(), "--attach", "--attach-folder", folder.toString());
+            assertEquals(out[1], "1", out[0]);
+            assertTrue(out[1], out[1].contains("failed at step 1: an exception no one caught, in the UI thread:"
+                    + " java.lang.IllegalStateException (message hidden)"));
+        } finally {
+            WaitForAsyncUtils.clearExceptions();
+            WaitForAsyncUtils.autoCheckException = true;
+        }
+    }
+
+    @Test
+    public void aWrongDiagnosticsValueIsNamed() {
+        assertNull(Agent.start("diagnostics=loud", logStream()));
+        assertTrue(log(), log().contains("diagnostics takes nothing, on, off or messages: loud"));
+    }
+
     /** Runs the command line in this JVM: its exit code and what it printed. */
     static String[] huella(String... args) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();

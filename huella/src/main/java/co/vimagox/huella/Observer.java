@@ -26,7 +26,10 @@ public interface Observer {
     default void started(Script script, Window window, Map<String, String> values) {
     }
 
-    /** Before the step at {@code index} (from 1, comments counted) runs. */
+    /**
+     * Before the step at {@code index} (from 1, comments counted) runs. In a recording ({@code RecordingBar.observe}),
+     * as each step is recorded, and with 0 and no step when recording starts.
+     */
     default void before(int index, Step step) {
     }
 

@@ -32,7 +32,7 @@ public final class Main {
             "huella: runs scripts of readable steps against a JavaFX app.",
             "",
             "  huella run SCRIPT|FOLDER...  APP [--table CSV] [--var NAME=VALUE]... [--robot] [--timeout 5s]",
-            "                               [--json] [--pictures FOLDER]",
+            "                               [--json] [--pictures FOLDER] [--diagnostics[=messages]]",
             "  huella targets APP [--after SCRIPT] [--json]",
             "  huella expand SCRIPT --table CSV [--out FOLDER]",
             "  huella check SCRIPT...",
@@ -52,6 +52,9 @@ public final class Main {
             "  --attach [PID]       that app, by its process id when several run; runs do not start it fresh",
             "",
             "run starts the app fresh for each script and each row of the table, and plays the script in it.",
+            "--diagnostics notes on each step what no one sees: exceptions no one caught (they fail the run),",
+            "the UI thread blocked, and answers expect window \"X\" is released; =messages shows exceptions'",
+            "messages, which may hold typed text.",
             "targets lists what steps can name in the app's windows. expand writes one script per row, the row's",
             "values as its variables. check reads scripts without running them. guide prints the format.",
             "mcp serves the same over the Model Context Protocol on standard input and output, for agents.",
@@ -137,7 +140,7 @@ public final class Main {
                 Map<String, Object> answer;
                 try (App app = App.open(a.app)) {
                     answer = app.call(Json.object("op", "play", "script", text, "variables", values,
-                            "robot", a.robot, "timeout", a.timeout));
+                            "robot", a.robot, "timeout", a.timeout, "diagnostics", a.diagnostics));
                 } catch (IOException e) {
                     answer = Json.object("passed", false, "text", "failed: " + e.getMessage() + "\n",
                             "report", Json.object("passed", false, "reason", e.getMessage(), "steps",
@@ -160,7 +163,8 @@ public final class Main {
                 runs.add(run);
                 if (!a.json) {
                     out.println((ok ? "PASS  " : "FAIL  ") + label);
-                    if (!ok) {
+                    // with diagnostics, a run that passed may still have findings to show
+                    if (!ok || a.diagnostics != null && hasNotes(run.get("report"))) {
                         for (String line : String.valueOf(answer.get("text")).split("\n")) {
                             out.println("      " + line);
                         }
@@ -177,6 +181,21 @@ public final class Main {
             out.println(passed + " of " + count + (count == 1 ? " run" : " runs") + " passed");
         }
         return passed == count ? 0 : 1;
+    }
+
+    private static boolean hasNotes(Object report) {
+        if (!(report instanceof Map)) {
+            return false;
+        }
+        Object steps = ((Map<?, ?>) report).get("steps");
+        if (steps instanceof List) {
+            for (Object s : (List<?>) steps) {
+                if (s instanceof Map && ((Map<?, ?>) s).get("notes") != null) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static String pictureName(Path file, int row) {
@@ -351,6 +370,7 @@ public final class Main {
         boolean robot;
         boolean json;
         Long timeout;
+        Object diagnostics;
 
         Args(String[] args) {
             command = args[0];
@@ -416,6 +436,12 @@ public final class Main {
                         break;
                     case "--timeout":
                         timeout = millis(value(args, ++i, arg));
+                        break;
+                    case "--diagnostics":
+                        diagnostics = true;
+                        break;
+                    case "--diagnostics=messages":
+                        diagnostics = "messages";
                         break;
                     default:
                         if (arg.startsWith("-")) {
