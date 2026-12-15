@@ -5,4 +5,4 @@ plugins {
 
 rootProject.name = "huella"
 
-include("huella", "huella-ladrillo", "huella-control", "huella-cli", "huella-attach", "huella-site")
+include("huella", "huella-ladrillo", "huella-control", "huella-diagnostics", "huella-cli", "huella-attach", "huella-site")

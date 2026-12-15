@@ -75,6 +75,16 @@ design note in `design/`.
 - The control in a module of its own, `huella-control` (`Control.start`), for an app that includes Huella; no module
   but `java.base` for it, so an installed app's trimmed runtime needs only `java.instrument`, and only for the agent.
 
+## 10. Diagnostics (0.2.0)
+
+- `huella-diagnostics`, optional and off by default: exceptions no one sees, stalls of the UI thread, windows still in
+  memory after they close, attached to the step that caused them (`design/diagnostics.md`).
+- A spike first, on Java 8, 17, 21 and 25: what the public API catches and what it cannot. Done.
+- The core's one hook (`Player.Observer`, notes on a step's result) and the step `expect window "X" is released`.
+- An API that works without a recording (`Diagnostics.start`, `watch`, `findings`, `released`), for Abanico and apps.
+- In reports' text and JSON, `huella run --diagnostics`, the MCP server and the agent's `diagnostics` option.
+- Not on the site or in the README until it is released.
+
 ## Later, maybe
 
 - Steps for drag and drop, for a canvas, for custom controls through the SPI only.
