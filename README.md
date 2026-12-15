@@ -39,8 +39,11 @@ As their public documentation reads in December 2026:
 
 ## Using it
 
-Huella is a library, `co.vimagox.huella:huella`, for Java 8 and later, on JavaFX 8 and OpenJFX 17, 21 and 25. It is
-not on Maven Central yet: build it from this repository. Its only dependency is JavaFX.
+Huella is a library, `co.vimagox.huella:huella:0.1.0` on Maven Central, for Java 8 and later, on JavaFX 8 and OpenJFX
+17, 21 and 25. Its only dependency is JavaFX.
+The other modules are on Maven Central too, in the same group: `huella-ladrillo` teaches Huella the components of
+Ladrillo, `huella-control` lets tools in to an app that includes Huella, `huella-cli` is the command line and MCP
+server, and `huella-attach` is the Java agent.
 
 A recording bar, off until the app turns it on; a person records, plays back and saves a script, and the text they
 typed goes to a file of its own:
@@ -74,15 +77,17 @@ From outside, `huella-cli` starts the app in a JVM of its own and runs scripts i
 name, and serves the same to agents over MCP:
 
 ```sh
-java -jar huella-cli-all.jar run scripts/ --table cases.csv --classpath app.jar --app com.example.App
-java -jar huella-cli-all.jar targets --classpath app.jar --app com.example.App
-java -jar huella-cli-all.jar mcp --classpath app.jar --app com.example.App
+java -jar huella-cli-0.1.0-all.jar run scripts/ --table cases.csv --classpath app.jar --app com.example.App
+java -jar huella-cli-0.1.0-all.jar targets --classpath app.jar --app com.example.App
+java -jar huella-cli-0.1.0-all.jar mcp --classpath app.jar --app com.example.App
 ```
 
 An app that does not include Huella gets it from the agent, with no change to its code:
-`java -javaagent:huella-attach.jar=control -jar app.jar` puts the recording bar's shortcut on its windows, and
+`java -javaagent:huella-attach-0.1.0.jar=control -jar app.jar` puts the recording bar's shortcut on its windows, and
 `huella run --attach` runs scripts in it as it runs (JavaFX 9 and later). An app that includes Huella lets the same
-tools in with `huella-control`'s `Control.start`, behind a setting of its own.
+tools in with `huella-control`'s `Control.start`, behind a setting of its own. Both jars are on Maven Central under
+`co.vimagox.huella`; [docs/command-line.md](docs/command-line.md) and [docs/java-agent.md](docs/java-agent.md) say where
+to download them.
 
 Steps act on what a control means by default; `Player.options().byRobot()`, or `by robot` on a step, clicks and
 types with the system's robot instead (JavaFX 11 and later). `JavaCode.junit4(script, "com.example", "SaveTest")`
@@ -94,7 +99,8 @@ writing scripts is [`docs/scripts.md`](docs/scripts.md) (also `huella guide`). [
 when and what may come later; [`design/direction.md`](design/direction.md) says what Huella is and is not.
 
 Huella is the sibling of [Ladrillo](https://github.com/vimagox/ladrillo), a library of JavaFX components, and of
-[Abanico](https://github.com/vimagox/abanico), the workbench that shows and checks them. It works with any JavaFX app,
-Ladrillo or not.
+[Abanico](https://github.com/vimagox/abanico), the workbench that shows and checks them, and of
+[Cimiento](https://vimagox.co/cimiento/), the starting point for JavaFX apps; the apps it makes include Huella. Huella
+works with any JavaFX app, Ladrillo or not.
 
 MIT licensed.
