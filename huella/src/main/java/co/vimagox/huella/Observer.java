@@ -1,7 +1,10 @@
 package co.vimagox.huella;
 
+import javafx.stage.Window;
+
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -15,6 +18,14 @@ import java.util.concurrent.CompletableFuture;
  */
 public interface Observer {
 
+    /**
+     * When a replay starts: its script, the window it plays in, and its variables' values, secrets
+     * ({@code secret1}...) and hidden typed text ({@code text1}...) included, so an observer can keep them out of what
+     * it writes. Hold the window weakly, if at all.
+     */
+    default void started(Script script, Window window, Map<String, String> values) {
+    }
+
     /** Before the step at {@code index} (from 1, comments counted) runs. */
     default void before(int index, Step step) {
     }
@@ -22,6 +33,10 @@ public interface Observer {
     /** After it ran, passed or not: notes to attach to its result. */
     default List<String> after(int index, Step step, boolean passed) {
         return Collections.emptyList();
+    }
+
+    /** When the replay is over, with its report. An observer made for this replay lets go of what it holds here. */
+    default void finished(Report report) {
     }
 
     /** The {@code expect ... is} states this observer answers beyond the core's, as {@code released}. */

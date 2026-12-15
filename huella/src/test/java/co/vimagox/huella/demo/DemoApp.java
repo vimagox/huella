@@ -4,6 +4,10 @@ import javafx.application.Application;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
@@ -96,7 +100,62 @@ public final class DemoApp extends Application {
         Menu file = new Menu("File", null, open, quit);
         MenuItem about = new MenuItem("About");
         about.setOnAction(e -> about());
-        return new MenuBar(file, new Menu("Help", null, about));
+        return new MenuBar(file, tools(), new Menu("Help", null, about));
+    }
+
+    /** An app-wide setting, longer-lived than any window that shows it. */
+    public static final StringProperty THEME = new SimpleStringProperty("light");
+
+    // Mistakes for diagnostics to find: an exception no one sees, a blocked UI thread, a window kept in memory.
+    private Menu tools() {
+        MenuItem export = new MenuItem("Export");
+        export.setOnAction(e -> {
+            status.setText("Exporting");
+            throw new IllegalStateException("no folder to export to");
+        });
+        MenuItem recalculate = new MenuItem("Recalculate");
+        recalculate.setOnAction(e -> recalculate());
+        MenuItem settings = new MenuItem("Settings…");
+        settings.setOnAction(e -> settings());
+        MenuItem preferences = new MenuItem("Preferences…");
+        preferences.setOnAction(e -> preferences());
+        return new Menu("Tools", null, export, recalculate, settings, preferences);
+    }
+
+    private void recalculate() {
+        try {
+            Thread.sleep(800);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        status.setText("Recalculated");
+    }
+
+    // Listens to the theme weakly: the window may go once closed.
+    private void settings() {
+        Label theme = new Label("Theme: " + THEME.get());
+        ChangeListener<String> follow = (o, was, now) -> theme.setText("Theme: " + now);
+        theme.getProperties().put("listener", follow);
+        THEME.addListener(new WeakChangeListener<>(follow));
+        window("Settings", theme);
+    }
+
+    // Listens to the theme strongly and never stops: the window stays in memory after it closes.
+    private void preferences() {
+        Label theme = new Label("Theme: " + THEME.get());
+        THEME.addListener((o, was, now) -> theme.setText("Theme: " + now));
+        window("Preferences", theme);
+    }
+
+    private void window(String title, Label content) {
+        Stage stage = new Stage();
+        stage.setTitle(title);
+        Button close = new Button("Close");
+        close.setOnAction(e -> stage.close());
+        VBox box = new VBox(8, content, close);
+        box.setPadding(new Insets(12));
+        stage.setScene(new Scene(box, 260, 120));
+        stage.show();
     }
 
     // A form: labelled fields (labelFor) with and without ids, a password, and a Save.

@@ -49,6 +49,7 @@ import javafx.stage.WindowEvent;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -283,7 +284,8 @@ public final class Player {
         boolean acted;
         boolean shown;
         Popup highlight;
-        Window lastWindow;
+        // weak: a window the app closed must be free to go, as "is released" checks
+        WeakReference<Window> lastWindow = new WeakReference<>(null);
         Robots robots;
         final List<Observer> observers = new ArrayList<>();
         final List<String> notes = new ArrayList<>();
@@ -325,12 +327,24 @@ public final class Player {
             return found;
         }
 
+        boolean begun;
+
         void next() {
+            if (!begun) {
+                begun = true;
+                for (Observer o : observers) {
+                    try {
+                        o.started(script, main, Collections.unmodifiableMap(values));
+                    } catch (RuntimeException e) {
+                        notes.add("an observer failed: " + e);
+                    }
+                }
+            }
             while (index < script.steps().size() && script.steps().get(index).kind() == Step.Kind.COMMENT) {
                 index++;
             }
             if (index >= script.steps().size()) {
-                future.complete(new Report(results, null, null));
+                done(new Report(results, null, null));
                 return;
             }
             Step step = script.steps().get(index);
@@ -360,15 +374,49 @@ public final class Player {
             attempt();
         }
 
+        /** Whether the topmost frame outside the JDK and JavaFX is the app's, not Huella's. */
+        static boolean thrownByTheApp(Throwable e) {
+            for (StackTraceElement f : e.getStackTrace()) {
+                String c = f.getClassName();
+                if (c.startsWith("java.") || c.startsWith("javax.") || c.startsWith("jdk.") || c.startsWith("sun.")
+                        || c.startsWith("com.sun.") || c.startsWith("javafx.")) {
+                    continue;
+                }
+                return !huellas(c);
+            }
+            return false;
+        }
+
+        // Huella's own packages; another under co.vimagox.huella (a demo, a test) is an app.
+        static boolean huellas(String className) {
+            String prefix = "co.vimagox.huella.";
+            if (!className.startsWith(prefix)) {
+                return false;
+            }
+            String rest = className.substring(prefix.length());
+            int dot = rest.indexOf('.');
+            return dot < 0 || Arrays.asList("format", "ui", "control", "cli", "attach", "diagnostics", "ladrillo")
+                    .contains(rest.substring(0, dot));
+        }
+
         void attempt() {
             Step step = script.steps().get(index);
             Outcome o;
             try {
                 o = attempt(resolve(step));
-            } catch (IllegalArgumentException | IllegalStateException | UnsupportedOperationException e) {
-                o = Outcome.fail(e.getMessage());
             } catch (RuntimeException e) {
-                o = Outcome.fail("the app failed: " + e);
+                if (thrownByTheApp(e)) {
+                    // as with a person's click: the event was delivered, the app's handler threw, the UI thread's
+                    // uncaught-exception handler is told and the app goes on
+                    Thread ui = Thread.currentThread();
+                    ui.getUncaughtExceptionHandler().uncaughtException(ui, e);
+                    o = Outcome.DONE;
+                } else if (e instanceof IllegalArgumentException || e instanceof IllegalStateException
+                        || e instanceof UnsupportedOperationException) {
+                    o = Outcome.fail(e.getMessage());
+                } else {
+                    o = Outcome.fail("Huella failed: " + e);
+                }
             }
             if (o.done()) {
                 passed();
@@ -455,7 +503,8 @@ public final class Player {
                 }
             }
             Image picture = null;
-            Window w = lastWindow != null && lastWindow.isShowing() ? lastWindow : main;
+            Window last = lastWindow.get();
+            Window w = last != null && last.isShowing() ? last : main;
             if (w.getScene() != null && w.isShowing()) {
                 try {
                     picture = w.getScene().snapshot(null);
@@ -463,7 +512,18 @@ public final class Player {
                     picture = null;
                 }
             }
-            future.complete(new Report(results, reason, picture));
+            done(new Report(results, reason, picture));
+        }
+
+        void done(Report report) {
+            for (Observer o : observers) {
+                try {
+                    o.finished(report);
+                } catch (RuntimeException e) {
+                    // the report is already written; an observer's failure here changes nothing
+                }
+            }
+            future.complete(report);
         }
 
         long elapsed() {
@@ -781,7 +841,7 @@ public final class Player {
             }
             if (matches.size() == 1) {
                 at.node = matches.get(0);
-                lastWindow = at.node.getScene().getWindow();
+                lastWindow = new WeakReference<>(at.node.getScene().getWindow());
             } else if (matches.isEmpty()) {
                 at.whyNot = why != null ? why : "nothing is named " + t;
             } else {
@@ -799,7 +859,7 @@ public final class Player {
         Window window(Target t) {
             for (Window w : Windows.showing(main, options.windows)) {
                 if (w.isShowing() && t.text() != null && t.text().equals(Windows.title(w))) {
-                    lastWindow = w;
+                    lastWindow = new WeakReference<>(w);
                     return w;
                 }
             }

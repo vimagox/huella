@@ -1,6 +1,7 @@
 # Diagnostics: what a step caused that a person does not see
 
-Status: designed, spiked on Java 8, 17, 21 and 25. Not released, and not on the site or in the README until it is.
+Status: spiked on Java 8, 17, 21 and 25; the core's hook, the module and its tests built. The command line, MCP, the
+agent's option and the bug report come next. Not released, and not on the site or in the README until it is.
 
 `huella-diagnostics` is an optional module. While a script plays, it notes what the app did that no one sees: an
 exception that went nowhere, the UI thread blocked, a window still in memory after it closed. Each note is attached to
@@ -25,6 +26,7 @@ headless, and the leak check also on macOS's own platform with Java 8 and 17:
 | The UI thread blocked 800 ms in a handler | yes, every version | a watchdog thread; a stack sample of the UI thread shows the handler's method |
 | A closed window, its scene, a closed dialog | collected: 1 try on 21 and 25; 5 to 6 tries on macOS with 8 and 17 | a weak reference, forced collections with a pulse between |
 | A closed window the app still holds | not collected, every version | the same |
+| A closed window that listens to an app-wide property through a weak listener | collected, as a plain window: 1 try on 21 and 25, 6 on macOS with 8 and 17 | the same |
 
 Headless Monocle before 21 (the one CI uses with Java 8 and 17) keeps every closed window itself, so there a released
 window cannot be told from a kept one. The platforms do not: macOS's released them with Java 8 and 17 alike.
@@ -51,22 +53,36 @@ its bug report. Neither is built now.
   length when the beat comes. Its cost is one tiny `runLater` per 50 ms. The sample names the stall's owner: the
   deepest frame outside the JDK, JavaFX and Huella is the app's; a stack of only JavaFX is layout, CSS or rendering,
   reported as such; a stack whose deepest frames are Huella's own is the player's, and is not reported as the app's.
-- **Leaks**: `released(window)` holds the window, its scene and its root by weak references only. Up to 10 times: wait
-  for a pulse, `System.gc()`, 100 ms. Never a verdict: "window "Settings" is still reachable after 10 collections over
-  1.5 s; a heap dump shows what holds it: jcmd PID GC.heap_dump settings.hprof", or "released after 6 collections".
-  It says nothing about why without walking the heap, which it does not do.
+- **Leaks**: `released(title)` checks a closed window by its title, so nothing of the caller's holds it; diagnostics
+  hold the window and its last scene by weak references only. Up to 10 times: a round trip to the UI thread,
+  `System.gc()`, 100 ms. Never a verdict: "window "Settings" was released after 6 collections", or "window
+  "Preferences" is still reachable after 10 collections over 1.1 s. Something longer-lived points at it, most often a
+  listener or a binding on an app-wide property, or a handler on another window: take them off when it closes. A heap
+  dump shows what holds it: jcmd PID GC.heap_dump preferences.hprof". It cannot name the holder: listener lists are not
+  public API, and it does not walk the heap.
+- **Not checked**: when a window stays, diagnostics show and close an unseen window of their own (opacity 0, marked as
+  Huella's) and check it the same way. If that one stays too, the platform keeps closed windows (headless Monocle
+  before 21 does): the step is not checked, says why, and does not fail the run; the report counts it apart.
+- `watch(thing, name)` follows anything else (a controller, a model) for `released(name)`.
 
 ## In a replay
 
 - The core gets one generic hook, not diagnostics: `Player.Options.observer(Player.Observer)`, called on the UI thread
   before and after each step, which may attach notes to the step's result. `Report.Result.notes()`; the report's text
   shows them under the step, its JSON as `notes` per step. Without an observer nothing changes and nothing is paid.
-- `expect window "Settings" is released` is a step: the format (core) knows the word, and an observer answers it.
-  Without diagnostics the step fails with "is released needs huella-diagnostics".
-- Diagnostics in a run: `Player.options().observer(Diagnostics.start().observer())`; `huella run --diagnostics`;
+- `expect window "Settings" is released` is a step: the format (core) knows the word, and an observer answers it:
+  holds, fails, or not checked (`Report.Status.NOT_CHECKED`, counted apart, not a failure). The core names no class of
+  diagnostics: it finds an `Observer` that answers the state with `ServiceLoader`, only for a script that needs one.
+  With none, the step fails, saying huella-diagnostics provides it.
+- An exception thrown by the app's own handler while the player acts by meaning goes to the UI thread's
+  uncaught-exception handler, as a person's click would send it, and the step's action counts as delivered. Before,
+  the step failed with the exception's message, which may hold typed text. The player's own errors still fail the step.
+- The player holds the last window it acted in weakly, so it is not what keeps a closed window.
+- Diagnostics in a run: `Player.options().observer(diagnostics.observer())`; `huella run --diagnostics`;
   MCP `run_script` with `diagnostics: true`; the agent's option `diagnostics`.
-- A run's notes per step: the exceptions and stalls that happened while it ran, and the number of nodes in the app's
-  windows after it (for a bug report: a step that adds thousands of nodes is a lead).
+- A run's notes per step: the exceptions and stalls that happened while it ran (a stall still going on when the step
+  ends is reported then), and a step that adds 1000 nodes or more to the open windows. An exception's frames: the top
+  one and the app's, each run of the JDK's and JavaFX's folded into one line.
 
 ## Privacy
 
@@ -79,10 +95,12 @@ is sent anywhere; the findings stay in the report, which the app or the person k
 ## JavaFX 8, 17, 21, 25
 
 - The same on all: both handlers, the watchdog and its stack sample, weak references and collections.
-- JavaFX 8 has no public list of windows: only windows given to `watch(window)`, and those a replay reaches, are
-  followed; on 9 and later every window is.
+- JavaFX 8 has no public list of windows: only the replay's window and those given to `watch(window)` are followed,
+  and the player does not see a window the app opens either; on 9 and later every window is.
+- Frames are written as Java 8 writes them on every version (9 and later put a class loader before the class).
 - Tests: exceptions and stalls are tested everywhere. A released window is tested where the headless platform lets go
-  of it (21, 25); on 8 and 17 the tests check a kept window's wording, and a released one is checked on a real platform.
+  of it (21, 25); on 17 the tests see "not checked"; on 8 the window tests are skipped (no list of windows). Released
+  and kept windows were checked by hand on macOS with 8 and 17.
 
 ## Not now
 
