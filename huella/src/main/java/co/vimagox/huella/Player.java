@@ -57,6 +57,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.LinkedHashSet;
+import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
@@ -88,6 +89,7 @@ public final class Player {
         private boolean robot;
         private final Map<String, String> variables = new LinkedHashMap<>();
         private final List<Window> windows = new ArrayList<>();
+        private final List<Observer> observers = new ArrayList<>();
 
         private Options() {
         }
@@ -131,8 +133,15 @@ public final class Player {
             return this;
         }
 
+        /** Sees each step and may note what it caused: {@code Diagnostics.start().observer()}, for one. */
+        public Options observer(Observer observer) {
+            observers.add(Objects.requireNonNull(observer));
+            return this;
+        }
+
         Options copy() {
             Options o = new Options();
+            o.observers.addAll(observers);
             o.timeout = timeout;
             o.paced = paced;
             o.robot = robot;
@@ -276,6 +285,9 @@ public final class Player {
         Popup highlight;
         Window lastWindow;
         Robots robots;
+        final List<Observer> observers = new ArrayList<>();
+        final List<String> notes = new ArrayList<>();
+        CompletableFuture<Observer.Answer> answer;
 
         Run(Script script, Window main, Options options) {
             this.script = script;
@@ -283,6 +295,34 @@ public final class Player {
             this.options = options;
             values.putAll(script.variables());
             values.putAll(options.variables);
+            observers.addAll(options.observers);
+            observers.addAll(found(script, observers));
+        }
+
+        // Observers on the class path, made only for a state this script expects that none given answers.
+        static List<Observer> found(Script script, List<Observer> given) {
+            Set<String> wanted = new LinkedHashSet<>();
+            for (Step s : script.steps()) {
+                if (s.kind() == Step.Kind.EXPECT && Step.OBSERVED_STATES.contains(s.word())) {
+                    wanted.add(s.word());
+                }
+            }
+            for (Observer o : given) {
+                wanted.removeAll(o.states());
+            }
+            List<Observer> found = new ArrayList<>();
+            if (wanted.isEmpty()) {
+                return found;
+            }
+            ClassLoader loader = Thread.currentThread().getContextClassLoader();
+            for (Observer o : ServiceLoader.load(Observer.class, loader != null ? loader
+                    : Observer.class.getClassLoader())) {
+                if (!Collections.disjoint(o.states(), wanted)) {
+                    found.add(o);
+                    wanted.removeAll(o.states());
+                }
+            }
+            return found;
         }
 
         void next() {
@@ -308,6 +348,15 @@ public final class Player {
             deadline = started + within * 1_000_000L;
             acted = false;
             shown = false;
+            answer = null;
+            notes.clear();
+            for (Observer o : observers) {
+                try {
+                    o.before(index + 1, step);
+                } catch (RuntimeException e) {
+                    notes.add("an observer failed: " + e);
+                }
+            }
             attempt();
         }
 
@@ -335,16 +384,70 @@ public final class Player {
         }
 
         void passed() {
+            finish(Report.Status.PASSED);
+        }
+
+        void finish(Report.Status status) {
             hideHighlight();
-            results.add(new Report.Result(index + 1, script.steps().get(index), Report.Status.PASSED, elapsed()));
+            Step step = script.steps().get(index);
+            results.add(new Report.Result(index + 1, step, status, elapsed(), after(step, true)));
             index++;
             Platform.runLater(this::next);
+        }
+
+        List<String> after(Step step, boolean passed) {
+            List<String> all = new ArrayList<>(notes);
+            for (Observer o : observers) {
+                try {
+                    all.addAll(o.after(index + 1, step, passed));
+                } catch (RuntimeException e) {
+                    all.add("an observer failed: " + e);
+                }
+            }
+            return all;
+        }
+
+        // An expect state the core does not check: the first observer that answers it, now or later.
+        Outcome observed(Resolved s) {
+            if (answer == null) {
+                for (Observer o : observers) {
+                    if (o.states().contains(s.word)) {
+                        answer = o.expect(s.target, s.word);
+                        if (answer != null) {
+                            break;
+                        }
+                    }
+                }
+                if (answer == null) {
+                    return Outcome.fail("nothing here checks \"is " + s.word + "\": huella-diagnostics does, on the"
+                            + " class path or given as an observer");
+                }
+                int at = index;
+                answer.whenComplete((a, e) -> Platform.runLater(() -> answered(at, a, e)));
+            }
+            return Outcome.LATER;
+        }
+
+        void answered(int at, Observer.Answer a, Throwable e) {
+            if (at != index || future.isDone()) {
+                return;
+            }
+            if (e != null || a == null) {
+                fail("the check failed: " + (e != null ? e : "no answer"));
+            } else if (a.kind() == Observer.Answer.Kind.FAILS) {
+                fail(a.text());
+            } else {
+                if (a.text() != null) {
+                    notes.add(a.text());
+                }
+                finish(a.kind() == Observer.Answer.Kind.HOLDS ? Report.Status.PASSED : Report.Status.NOT_CHECKED);
+            }
         }
 
         void fail(String reason) {
             hideHighlight();
             Step step = script.steps().get(index);
-            results.add(new Report.Result(index + 1, step, Report.Status.FAILED, elapsed()));
+            results.add(new Report.Result(index + 1, step, Report.Status.FAILED, elapsed(), after(step, false)));
             for (int i = index + 1; i < script.steps().size(); i++) {
                 Step rest = script.steps().get(i);
                 if (rest.kind() != Step.Kind.COMMENT) {
@@ -412,6 +515,9 @@ public final class Player {
         // ------------------------------------------------------------ one attempt at a step
 
         Outcome attempt(Resolved s) {
+            if (s.kind == Step.Kind.EXPECT && Step.OBSERVED_STATES.contains(s.word)) {
+                return observed(s);
+            }
             switch (s.kind) {
                 case OPEN: {
                     if (!isWindow(s.target)) {

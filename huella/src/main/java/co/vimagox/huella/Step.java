@@ -34,12 +34,19 @@ public final class Step {
     public static final List<String> WAIT_STATES = Collections.unmodifiableList(Arrays.asList(
             "visible", "hidden", "enabled", "disabled", "focused", "ready"));
 
-    /** The states an {@code expect ... is} step checks. */
+    /**
+     * The states an {@code expect ... is} step checks: the core's, and {@link #OBSERVED_STATES}, which an
+     * {@link Observer} answers.
+     */
     public static final List<String> EXPECT_STATES;
+
+    /** The states an {@link Observer} answers, not the core: {@code released}, a closed window gone from memory. */
+    public static final List<String> OBSERVED_STATES = Collections.unmodifiableList(Arrays.asList("released"));
 
     static {
         List<String> states = new ArrayList<>(WAIT_STATES);
         states.addAll(Arrays.asList("checked", "unchecked", "empty"));
+        states.addAll(OBSERVED_STATES);
         EXPECT_STATES = Collections.unmodifiableList(states);
     }
 
