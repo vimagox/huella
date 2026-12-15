@@ -23,6 +23,43 @@ language. A password is never recorded, and Huella sends nothing anywhere: the a
 
 *Huella* is Spanish for "footprint": a recording is the trail a person left, followed back step by step.
 
+## Quick start
+
+You need git, curl and a JDK 17 or later; nothing else, no build. The commands are for a Mac with Apple silicon:
+elsewhere, change `mac-aarch64` to `mac` (Intel), `linux`, `linux-aarch64` or `win` (in Git Bash).
+
+```sh
+git clone https://github.com/vimagox/huella.git && cd huella
+curl -LO https://repo1.maven.org/maven2/co/vimagox/huella/huella-attach/0.1.0/huella-attach-0.1.0.jar
+for m in base graphics controls; do curl -L --create-dirs -o fx/$m.jar https://repo1.maven.org/maven2/org/openjfx/javafx-$m/21.0.13/javafx-$m-21.0.13-mac-aarch64.jar; done
+javac -p fx --add-modules javafx.controls -d demo huella/src/test/java/co/vimagox/huella/demo/DemoApp.java
+java -p fx --add-modules javafx.controls -cp demo -javaagent:huella-attach-0.1.0.jar=control co.vimagox.huella.demo.DemoApp
+```
+
+The demo app the tests drive opens, with Huella put in by its Java agent, and the terminal names the keys that show the
+recording bar. In the window, press Command+Shift+R (Ctrl+Shift+R elsewhere), then **Record**. Type a name, tick
+**Fresh** and press **Save**. Press **Stop**, empty the name, then **Play**: the steps run again, and the bar says
+whether every step passed.
+
+To play a script from the command line, in a second terminal in the same folder:
+
+```sh
+curl -LO https://repo1.maven.org/maven2/co/vimagox/huella/huella-cli/0.1.0/huella-cli-0.1.0-all.jar
+printf 'set #name to "Ana"\npress button "Save" in "Form"\nexpect #status shows "Saved Ana"\n' > try.huella
+java -jar huella-cli-0.1.0-all.jar run try.huella --attach
+```
+
+With an agent:
+
+```
+Huella's demo app is running from this folder, with its Java agent's control on. Following docs/agents.md and
+docs/command-line.md, get the command line, read `huella guide`, list the demo's targets with `--attach`, and write a
+short script, form.huella, that fills in the demo's form, presses its Save and expects the status line to show what
+was saved. Play it in the running app with `huella run form.huella --attach` and tell me which steps passed.
+```
+
+Next, [Getting started](docs/getting-started.md) puts Huella in your own app.
+
 ## Beside other tools
 
 As their public documentation reads in December 2026:

@@ -165,3 +165,34 @@ pre { margin: 0 0 20px; padding: 16px 18px; overflow: auto; background: var(--co
 .script .k { color: var(--plum); font-weight: 600; }
 .script .s { color: var(--muted); }
 @media (prefers-color-scheme: dark) { .script .k { color: var(--orange); } }
+
+/* ---------------------------------------------------------------- the quick start: a shell, dark in every theme */
+
+.quick { margin-top: 40px; }
+.quick h2 { margin: 0 0 8px; font-size: 22px; }
+.quick p { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
+.quick p:last-child { margin: 0; font-weight: 600; }
+.terminal { --t-bg: var(--brand-ink); --t-bar: #2A2140; --t-text: #F8F4F4; --t-dim: #B9AFC6;
+  margin: 0 0 14px; overflow: hidden; background: var(--t-bg); border: 1px solid var(--brand-ink); border-radius: 12px; color: var(--t-text); }
+@media (prefers-color-scheme: dark) { .terminal { --t-bg: #171026; border-color: var(--border); } }
+.terminal [hidden] { display: none !important; }
+.terminal-bar { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 8px 0 14px; background: var(--t-bar);
+  font: 500 13px/1 var(--body); color: var(--t-dim); }
+.terminal-bar i { width: 10px; height: 10px; border-radius: 50%; background: #5A5068; }
+.terminal-bar > span { margin-left: 8px; }
+.terminal-tabs { display: flex; gap: 4px; margin-left: 8px; }
+.terminal-tabs button, .terminal-copy { min-height: 28px; padding: 4px 10px; border: 0; background: none; color: var(--t-dim);
+  font: 500 13px/1 var(--body); cursor: pointer; }
+.terminal-tabs button { border-bottom: 2px solid transparent; border-radius: 0; }
+.terminal-tabs button[aria-selected="true"] { color: var(--t-text); border-bottom-color: var(--orange); }
+.terminal-copy { margin-left: auto; border: 1px solid #3E3356; border-radius: 6px; }
+.terminal-tabs button:hover, .terminal-copy:hover { color: var(--t-text); }
+.terminal button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.terminal pre { margin: 0; min-height: 13.5em; padding: 16px 18px; overflow-x: auto; white-space: pre; background: none; border: 0;
+  border-radius: 0; color: var(--t-text); font-size: 14px; line-height: 1.6; }
+.terminal pre + pre { border-top: 1px solid #3E3356; }
+.terminal .terminal-agent { white-space: pre-wrap; }
+.terminal .nw { white-space: nowrap; }
+.terminal .p::before { content: "$ "; color: var(--t-dim); user-select: none; }
+.terminal .a::before { content: "> "; color: var(--t-dim); user-select: none; }
+.terminal .c { color: var(--t-dim); }

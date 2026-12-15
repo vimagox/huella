@@ -13,6 +13,7 @@
       <p class="versions">Java 8 with JavaFX, and OpenJFX 17, 21 and 25. MIT licensed. 0.1.0 on Maven Central:
         <code>co.vimagox.huella:huella</code>.</p>
     </div>
+    <div>
     <figure class="script shot flush">
 <pre><code><span class="s"># Weigh pears and save them.</span>
 <span class="k">set</span>     "Weight"            to "12.5"
@@ -23,6 +24,36 @@
 <span class="k">expect</span>  #status             shows "Saved 12.5 kg"</code></pre>
       <figcaption>A recording, as Huella writes it: what the person meant, on targets the app names.</figcaption>
     </figure>
+    <div class="quick">
+    <h2>Quick start</h2>
+    <p>You need git, curl and a JDK 17 or later; nothing else, no build. The commands are for a Mac with Apple silicon:
+      elsewhere, change <code>mac-aarch64</code> to <code>mac</code> (Intel), <code>linux</code>, <code>linux-aarch64</code>
+      or <code>win</code> (in Git Bash).</p>
+    <figure class="terminal">
+      <div class="terminal-bar">
+        <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+        <span>Terminal</span>
+        <div class="terminal-tabs" role="tablist" aria-label="Quick start" hidden>
+          <button type="button" role="tab" id="qs-shell-tab" aria-controls="qs-shell" aria-selected="true">Terminal</button>
+          <button type="button" role="tab" id="qs-agent-tab" aria-controls="qs-agent" aria-selected="false" tabindex="-1">Agent</button>
+        </div>
+        <button class="terminal-copy" type="button" hidden>Copy</button>
+      </div>
+<pre id="qs-shell" role="tabpanel" aria-labelledby="qs-shell-tab"><code><span class="p">git clone https://github.com/vimagox/huella.git &amp;&amp; cd huella</span>
+<span class="p">curl -LO https://repo1.maven.org/maven2/co/vimagox/huella/huella-attach/0.1.0/huella-attach-0.1.0.jar</span>
+<span class="p">for m in base graphics controls; do curl -L --create-dirs -o fx/$m.jar https://repo1.maven.org/maven2/org/openjfx/javafx-$m/21.0.13/javafx-$m-21.0.13-mac-aarch64.jar; done</span>
+<span class="p">javac -p fx --add-modules javafx.controls -d demo huella/src/test/java/co/vimagox/huella/demo/DemoApp.java</span>
+<span class="p">java -p fx --add-modules javafx.controls -cp demo -javaagent:huella-attach-0.1.0.jar=control co.vimagox.huella.demo.DemoApp</span>
+<span class="c"># the demo app opens, and the terminal names the keys that show the recording bar</span></code></pre>
+<pre id="qs-agent" role="tabpanel" aria-labelledby="qs-agent-tab" class="terminal-agent"><code><span class="c"># or, in that folder, say this to your coding agent</span>
+<span class="a">Huella's demo app is running from this folder, with its Java agent's control on. Following docs/agents.md and docs/command-line.md, get the command line, read `huella guide`, list the demo's targets with <span class="nw">`--attach`</span>, and write a short script, form.huella, that fills in the demo's form, presses its Save and expects the status line to show what was saved. Play it in the running app with <span class="nw">`huella run form.huella --attach`</span> and tell me which steps passed.</span></code></pre>
+    </figure>
+    <p>In the window, press Command+Shift+R (Ctrl+Shift+R elsewhere), then <strong>Record</strong>. Type a name, tick
+      <strong>Fresh</strong> and press <strong>Save</strong>. Press <strong>Stop</strong>, empty the name, then
+      <strong>Play</strong>: the steps run again, and the bar says whether every step passed.</p>
+    <p><a href="{{root}}docs/getting-started.html">Next: put Huella in your own app →</a></p>
+    </div>
+    </div>
   </div>
 </section>
 
@@ -147,3 +178,40 @@
     </div>
   </div>
 </section>
+
+<script>
+document.querySelectorAll('.terminal').forEach(function (t) {
+  var list = t.querySelector('[role=tablist]');
+  var tabs = t.querySelectorAll('[role=tab]');
+  var panels = t.querySelectorAll('[role=tabpanel]');
+  function show(i) {
+    tabs.forEach(function (b, j) { b.setAttribute('aria-selected', j === i ? 'true' : 'false'); b.tabIndex = j === i ? 0 : -1; });
+    panels.forEach(function (p, j) { p.hidden = j !== i; });
+  }
+  if (list && tabs.length) {
+    var title = t.querySelector('.terminal-bar > span');
+    if (title) title.hidden = true;
+    list.hidden = false;
+    tabs.forEach(function (b, i) {
+      b.addEventListener('click', function () { show(i); });
+      b.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        var n = (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+        show(n); tabs[n].focus();
+      });
+    });
+    show(0);
+  }
+  var copy = t.querySelector('.terminal-copy');
+  if (!copy || !navigator.clipboard) return;
+  copy.hidden = false;
+  copy.addEventListener('click', function () {
+    var panel = t.querySelector('[role=tabpanel]:not([hidden])') || t;
+    var text = Array.prototype.map.call(panel.querySelectorAll('.p, .a'), function (l) { return l.textContent; }).join('\n');
+    navigator.clipboard.writeText(text).then(function () {
+      copy.textContent = 'Copied';
+      setTimeout(function () { copy.textContent = 'Copy'; }, 1500);
+    });
+  });
+});
+</script>
