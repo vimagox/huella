@@ -122,18 +122,18 @@ public final class Finding {
         for (String c : causes) {
             b.append(", caused by ").append(c);
         }
-        // the top frame and the app's, each run of the JDK's and JavaFX's folded into one line
+        // the top frame and the app's; each run of the JDK's, JavaFX's or Huella's folded into one line
         int shown = 0;
         int folded = 0;
         for (int i = 0; i < frames.size() && shown < FRAMES; i++) {
             StackTraceElement f = frames.get(i);
-            if (i > 0 && Frames.platform(f)) {
+            if (i > 0 && (Frames.platform(f) || Frames.huella(f))) {
                 folded++;
                 continue;
             }
             if (folded > 0) {
                 b.append("\n  ... ").append(folded).append(folded == 1 ? " frame" : " frames")
-                        .append(" of the JDK or JavaFX");
+                        .append(" of the JDK, JavaFX or Huella");
                 folded = 0;
             }
             b.append("\n  at ").append(Frames.text(f));
