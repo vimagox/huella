@@ -25,6 +25,43 @@ language. A password is never recorded, and Huella sends nothing anywhere: the a
 
 ## Quick start
 
+Add it to your app, from Maven Central, with one line where the app shows its main window. There is nothing to clone or build:
+
+```kotlin
+// build.gradle.kts
+implementation("co.vimagox.huella:huella:0.1.0")
+```
+
+```java
+import co.vimagox.huella.ui.RecordingBar;
+import javafx.scene.input.KeyCombination;
+
+RecordingBar.installShortcut(stage, KeyCombination.keyCombination("Shortcut+Shift+R"));
+```
+
+Start the app, press Command+Shift+R (Ctrl+Shift+R elsewhere), then **Record**. Use the app, press **Stop**, then **Play**: the steps
+run again, and the bar says whether every step passed. [Getting started](docs/getting-started.md) goes on to a test.
+
+An app you cannot change gets the same bar from Huella's Java agent (JavaFX 9 and later):
+
+```sh
+curl -LO https://repo1.maven.org/maven2/co/vimagox/huella/huella-attach/0.1.0/huella-attach-0.1.0.jar
+java -javaagent:huella-attach-0.1.0.jar -jar your-app.jar
+```
+
+With an agent, in your app's folder:
+
+```text
+Add Huella to this app, following https://vimagox.co/huella/docs/getting-started.html: the dependency, the recording bar behind
+Shortcut+Shift+R, and a test that plays a script, save.huella, in the main window: it fills in a form, saves it, and expects what the
+app shows then. https://vimagox.co/huella/docs/scripts.html has the format. Run the test, and tell me which steps passed and which
+controls need an id.
+```
+
+Starting an app? [Cimiento](https://vimagox.co/cimiento/) makes one with Huella already in it. No app at hand? Try the demo.
+
+## Try the demo
+
 You need git, curl and a JDK 17 or later; nothing else, no build. The commands are for a Mac with Apple silicon:
 elsewhere, change `mac-aarch64` to `mac` (Intel), `linux`, `linux-aarch64` or `win` (in Git Bash).
 
@@ -60,8 +97,6 @@ was saved. Play it in the running app with `huella run form.huella --attach` and
 
 From the clone, `./gradlew :huella:demo -Phuella.java=21` builds Huella from its sources and opens the same demo with
 the recording bar on the same keys, as an app that includes Huella puts it.
-
-Next, [Getting started](docs/getting-started.md) puts Huella in your own app.
 
 ## Beside other tools
 

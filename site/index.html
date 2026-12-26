@@ -26,32 +26,38 @@
     </figure>
     <div class="quick">
     <h2>Quick start</h2>
-    <p>You need git, curl and a JDK 17 or later; nothing else, no build. The commands are for a Mac with Apple silicon:
-      elsewhere, change <code>mac-aarch64</code> to <code>mac</code> (Intel), <code>linux</code>, <code>linux-aarch64</code>
-      or <code>win</code> (in Git Bash).</p>
+    <p>Add it to your app: one dependency, from Maven Central, and one line.</p>
     <figure class="terminal">
       <div class="terminal-bar">
         <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
-        <span>Terminal</span>
+        <span>Quick start</span>
         <div class="terminal-tabs" role="tablist" aria-label="Quick start" hidden>
-          <button type="button" role="tab" id="qs-shell-tab" aria-controls="qs-shell" aria-selected="true">Terminal</button>
+          <button type="button" role="tab" id="qs-app-tab" aria-controls="qs-app" aria-selected="true">Your app</button>
+          <button type="button" role="tab" id="qs-attach-tab" aria-controls="qs-attach" aria-selected="false" tabindex="-1">Any app</button>
           <button type="button" role="tab" id="qs-agent-tab" aria-controls="qs-agent" aria-selected="false" tabindex="-1">Agent</button>
         </div>
         <button class="terminal-copy" type="button" hidden>Copy</button>
       </div>
-<pre id="qs-shell" role="tabpanel" aria-labelledby="qs-shell-tab"><code><span class="p">git clone https://github.com/vimagox/huella.git &amp;&amp; cd huella</span>
+<pre id="qs-app" role="tabpanel" aria-labelledby="qs-app-tab"><code><span class="c">// build.gradle.kts, in dependencies</span>
+<span class="l">implementation("co.vimagox.huella:huella:0.1.0")</span>
+
+<span class="c">// where the app shows its main window</span>
+<span class="l">import co.vimagox.huella.ui.RecordingBar;</span>
+<span class="l">import javafx.scene.input.KeyCombination;</span>
+
+<span class="l">RecordingBar.installShortcut(stage,</span>
+<span class="l">        KeyCombination.keyCombination("Shortcut+Shift+R"));</span></code></pre>
+<pre id="qs-attach" role="tabpanel" aria-labelledby="qs-attach-tab"><code><span class="c"># an app you cannot change, on JavaFX 9 or later: Huella's Java agent puts the bar in</span>
 <span class="p">curl -LO https://repo1.maven.org/maven2/co/vimagox/huella/huella-attach/0.1.0/huella-attach-0.1.0.jar</span>
-<span class="p">for m in base graphics controls; do curl -L --create-dirs -o fx/$m.jar https://repo1.maven.org/maven2/org/openjfx/javafx-$m/21.0.13/javafx-$m-21.0.13-mac-aarch64.jar; done</span>
-<span class="p">javac -p fx --add-modules javafx.controls -d demo huella/src/test/java/co/vimagox/huella/demo/DemoApp.java</span>
-<span class="p">java -p fx --add-modules javafx.controls -cp demo -javaagent:huella-attach-0.1.0.jar=control co.vimagox.huella.demo.DemoApp</span>
-<span class="c"># the demo app opens, and the terminal names the keys that show the recording bar</span></code></pre>
-<pre id="qs-agent" role="tabpanel" aria-labelledby="qs-agent-tab" class="terminal-agent"><code><span class="c"># or, in that folder, say this to your coding agent</span>
-<span class="a">Huella's demo app is running from this folder, with its Java agent's control on. Following docs/agents.md and docs/command-line.md, get the command line, read `huella guide`, list the demo's targets with <span class="nw">`--attach`</span>, and write a short script, form.huella, that fills in the demo's form, presses its Save and expects the status line to show what was saved. Play it in the running app with <span class="nw">`huella run form.huella --attach`</span> and tell me which steps passed.</span></code></pre>
+<span class="p">java -javaagent:huella-attach-0.1.0.jar -jar your-app.jar</span></code></pre>
+<pre id="qs-agent" role="tabpanel" aria-labelledby="qs-agent-tab" class="terminal-agent"><code><span class="c"># in your app's folder, say this to your coding agent</span>
+<span class="a">Add Huella to this app, following https://vimagox.co/huella/docs/getting-started.html: the dependency, the recording bar behind Shortcut+Shift+R, and a test that plays a script, save.huella, in the main window: it fills in a form, saves it, and expects what the app shows then. https://vimagox.co/huella/docs/scripts.html has the format. Run the test, and tell me which steps passed and which controls need an id.</span></code></pre>
     </figure>
-    <p>In the window, press Command+Shift+R (Ctrl+Shift+R elsewhere), then <strong>Record</strong>. Type a name, tick
-      <strong>Fresh</strong> and press <strong>Save</strong>. Press <strong>Stop</strong>, empty the name, then
-      <strong>Play</strong>: the steps run again, and the bar says whether every step passed.</p>
-    <p><a href="{{root}}docs/getting-started.html">Next: put Huella in your own app →</a></p>
+    <p>In the app, press Command+Shift+R (Ctrl+Shift+R elsewhere), then <strong>Record</strong>. Use the app, press
+      <strong>Stop</strong>, then <strong>Play</strong>: the steps run again, and the bar says whether every step passed.</p>
+    <p><a href="{{root}}docs/getting-started.html">Next: turn a recording into a test →</a></p>
+    <p>No app at hand? <a href="https://github.com/vimagox/huella#try-the-demo">Try the demo</a>. Starting one?
+      <a href="https://vimagox.co/cimiento/">Cimiento</a> makes an app with Huella in it.</p>
     </div>
     </div>
   </div>
@@ -207,7 +213,7 @@ document.querySelectorAll('.terminal').forEach(function (t) {
   copy.hidden = false;
   copy.addEventListener('click', function () {
     var panel = t.querySelector('[role=tabpanel]:not([hidden])') || t;
-    var text = Array.prototype.map.call(panel.querySelectorAll('.p, .a'), function (l) { return l.textContent; }).join('\n');
+    var text = Array.prototype.map.call(panel.querySelectorAll('.p, .a, .l'), function (l) { return l.textContent; }).join('\n');
     navigator.clipboard.writeText(text).then(function () {
       copy.textContent = 'Copied';
       setTimeout(function () { copy.textContent = 'Copy'; }, 1500);

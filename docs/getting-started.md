@@ -90,7 +90,13 @@ expect  #status             shows "Saved Ana"
 ## Play it in a test
 
 Put the script beside the test as a resource (`src/test/resources/com/example/save.huella`) and play it in the window
-the test shows. This one uses TestFX's `ApplicationTest` to start JavaFX; any way of starting it works:
+the test shows. This one uses TestFX's `ApplicationTest` to start JavaFX; any way of starting it works. For this one, add:
+
+```kotlin
+testImplementation("junit:junit:4.13.2")
+testImplementation("org.testfx:testfx-core:4.0.18")
+testImplementation("org.testfx:testfx-junit:4.0.18")
+```
 
 ```java
 import co.vimagox.huella.Player;
