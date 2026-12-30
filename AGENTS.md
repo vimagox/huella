@@ -36,6 +36,6 @@ the layers, the names) and `PLAN.md` (what comes when) before writing code.
 `huella-ladrillo` takes Ladrillo (`gradle/libs.versions.toml`) from Maven Central; a candidate in Maven local, with
 `--init-script ../ladrillo/gradle/try-local.init.gradle.kts`.
 
-`site/` (the landing page, the template, the order of the docs) and `docs/` are vimagox.co/huella, built by
+`site/` (the landing page, the template, the order of the docs) and `docs/` are vimagox.dev/huella, built by
 `./gradlew :huella-site:site` and published by CI from `main`. `docs/scripts.md` is also the guide the core ships
 (`huella guide`, the MCP server): keep it free of links, as it is read as plain text there too.

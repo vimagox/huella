@@ -52,13 +52,13 @@ java -javaagent:huella-attach-0.1.0.jar -jar your-app.jar
 With an agent, in your app's folder:
 
 ```text
-Add Huella to this app, following https://vimagox.co/huella/docs/getting-started.html: the dependency, the recording bar behind
+Add Huella to this app, following https://vimagox.dev/huella/docs/getting-started.html: the dependency, the recording bar behind
 Shortcut+Shift+R, and a test that plays a script, save.huella, in the main window: it fills in a form, saves it, and expects what the
-app shows then. https://vimagox.co/huella/docs/scripts.html has the format. Run the test, and tell me which steps passed and which
+app shows then. https://vimagox.dev/huella/docs/scripts.html has the format. Run the test, and tell me which steps passed and which
 controls need an id.
 ```
 
-Starting an app? [Cimiento](https://vimagox.co/cimiento/) makes one with Huella already in it. No app at hand? Try the demo.
+Starting an app? [Cimiento](https://vimagox.dev/cimiento/) makes one with Huella already in it. No app at hand? Try the demo.
 
 ## Try the demo
 
@@ -169,13 +169,13 @@ types with the system's robot instead (JavaFX 11 and later). `JavaCode.junit4(sc
 writes a script as a JUnit 4 test, and `huella-ladrillo` teaches Huella the components of
 [Ladrillo](https://github.com/vimagox/ladrillo); other libraries can do the same through the `Adapter` interface.
 
-The docs are in [docs/](docs), and on [the site](https://vimagox.co/huella/docs/getting-started.html); the guide to
+The docs are in [docs/](docs), and on [the site](https://vimagox.dev/huella/docs/getting-started.html); the guide to
 writing scripts is [`docs/scripts.md`](docs/scripts.md) (also `huella guide`). [`PLAN.md`](PLAN.md) says what came
 when and what may come later; [`design/direction.md`](design/direction.md) says what Huella is and is not.
 
 Huella is the sibling of [Ladrillo](https://github.com/vimagox/ladrillo), a library of JavaFX components, and of
 [Abanico](https://github.com/vimagox/abanico), the workbench that shows and checks them, and of
-[Cimiento](https://vimagox.co/cimiento/), the starting point for JavaFX apps; the apps it makes include Huella. Huella
+[Cimiento](https://vimagox.dev/cimiento/), the starting point for JavaFX apps; the apps it makes include Huella. Huella
 works with any JavaFX app, Ladrillo or not.
 
 MIT licensed.

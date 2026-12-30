@@ -56,7 +56,7 @@ the agent.
 
 ### Apps made with Cimiento
 
-[Cimiento](https://vimagox.co/cimiento/), the starting point for JavaFX apps, includes Huella in the apps it makes: the
+[Cimiento](https://vimagox.dev/cimiento/), the starting point for JavaFX apps, includes Huella in the apps it makes: the
 recording bar on `Shortcut+Shift+R`, and the control that lets tools on this computer reach the app, each behind a
 setting that is off until the person turns it on. Recordings stay on the person's machine, where they save them. Such
 an app needs nothing on this page but to use it.

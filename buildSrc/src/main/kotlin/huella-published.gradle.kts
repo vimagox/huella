@@ -36,7 +36,7 @@ publishing {
         pom {
             name.set(project.name)
             description.set(provider { project.description })
-            url.set("https://vimagox.co/huella/")
+            url.set("https://vimagox.dev/huella/")
             inceptionYear.set("2026")
             licenses {
                 license {

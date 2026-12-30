@@ -6,7 +6,7 @@ pick. An adapter tells Huella what such a control is, how a person's action on i
 
 ## Ladrillo
 
-[Ladrillo](https://vimagox.co/ladrillo/)'s components come with an adapter of their own:
+[Ladrillo](https://vimagox.dev/ladrillo/)'s components come with an adapter of their own:
 
 ```kotlin
 dependencies {

@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Writes Huella's web site, to be served at vimagox.co/huella/ (or anywhere: every link is relative):
+ * Writes Huella's web site, to be served at vimagox.dev/huella/ (or anywhere: every link is relative):
  *
  * <ul>
  *     <li>{@code index.html}: {@code site/index.html} in the page template.</li>
@@ -37,7 +37,7 @@ import java.util.stream.Stream;
  * </ul>
  */
 public final class SiteBuilder {
-    static final String URL = "https://vimagox.co/huella/";
+    static final String URL = "https://vimagox.dev/huella/";
     static final String REPO = "https://github.com/vimagox/huella";
     static final String NAME = "Huella";
     static final String DESCRIPTION = "Huella records what a person does in a JavaFX app as steps anyone can read, "

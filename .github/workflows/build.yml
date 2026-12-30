@@ -52,7 +52,7 @@ jobs:
         run: >
           ./gradlew build -Phuella.java=${{ matrix.java }} -Porg.gradle.java.installations.auto-download=false
           --continue
-      - name: The site (vimagox.co/huella)
+      - name: The site (vimagox.dev/huella)
         if: matrix.java == 21
         run: >
           ./gradlew :huella-site:site -Phuella.java=21 -Porg.gradle.java.installations.auto-download=false
@@ -69,12 +69,12 @@ jobs:
           name: test-reports-java-${{ matrix.java }}
           path: huella/**/build/reports/tests
 
-  # Publishes the site built by the Java 21 job to vimagox.co/huella: the site's files go into huella/ in the
+  # Publishes the site built by the Java 21 job to vimagox.dev/huella: the site's files go into huella/ in the
   # vimagox/vimagox.co repository, and Vercel deploys that repository's main. Only for pushes to this repository's main,
   # after every Java version passed. VIMAGOX_CO_DEPLOY_KEY is this repository's own deploy key on vimagox.co (beside
   # Abanico's and Ladrillo's), and can write only there.
   publish:
-    name: Publish vimagox.co/huella
+    name: Publish vimagox.dev/huella
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'vimagox/huella'
     runs-on: ubuntu-latest

@@ -1,4 +1,4 @@
-// Huella's web site (vimagox.co/huella): the landing page and the docs, rendered from site/ and docs/. Not published:
+// Huella's web site (vimagox.dev/huella): the landing page and the docs, rendered from site/ and docs/. Not published:
 // ./gradlew :huella-site:site writes it to huella-site/build/site.
 plugins {
     id("huella-java-library")
